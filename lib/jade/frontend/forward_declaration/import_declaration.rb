@@ -11,13 +11,6 @@ module Jade
 
           importing_module = registry.get(module_name)
 
-          unless importing_module
-            return [
-              entry,
-              [ModuleNotFound.new(entry, ast.range, name: module_name)],
-            ]
-          end
-
           exposing_to_symbol(exposing, entry, importing_module)
             .map do
               ImportEntry.new(
