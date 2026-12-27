@@ -56,6 +56,44 @@ module Jade
       expect(WithInterop::Internal.today_plus_n_days(1).run).to be_ok(20260201)
     end
 
+    context 'when a module exposes its ports' do
+      let(:exposed_ports_source) do
+        <<~JADE
+          module ExposedPorts exposing (internal_today, internal_today_plus_n_days)
+
+          uses Jade::TestDate with
+            internal_today : Task(Int, Never),
+            internal_today_plus_n_days : Int -> Task(Int, Never)
+          end
+        JADE
+      end
+
+      let(:importing_source) do
+        <<~JADE
+          module UsesExposedPorts exposing (today, tomorrow)
+
+          import ExposedPorts exposing (internal_today, internal_today_plus_n_days)
+
+
+          def today -> Task(Int, Never)
+            internal_today()
+          end
+
+
+          def tomorrow -> Task(Int, Never)
+            internal_today_plus_n_days(1)
+          end
+        JADE
+      end
+
+      it 'lets another module call every one of them' do
+        test_compiler.write(exposed_ports_source)
+        test_compiler.require(importing_source)
+        expect(UsesExposedPorts::Internal.today.run).to be_ok(20260131)
+        expect(UsesExposedPorts::Internal.tomorrow.run).to be_ok(20260201)
+      end
+    end
+
     context 'more elaborate date' do
       module TestBetterDate
         extend Jade::Port
