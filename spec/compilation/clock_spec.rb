@@ -310,6 +310,11 @@ module Jade
         expect(Use::Internal.parse_iso('not-a-time')).to be_err
       end
 
+      it 'returns Err for a date the calendar does not have' do
+        expect(Use::Internal.parse_iso('2023-02-29T12:00:00Z')).to be_err
+        expect(Use::Internal.parse_iso('2023-13-01T12:00:00Z')).to be_err
+      end
+
       it 'projects an Instant onto a Calendar Date' do
         d = Use::Internal.to_date(Use::Internal.at_ms(1_700_000_000_000))
         expect(d).to have_attributes(year: 2023, day: 14)
@@ -408,6 +413,7 @@ module Jade
             '2024-02-29T12:00:00Z', '1900-02-28T12:00:00Z',
             '2023-1-4T2:3:4Z', '2023-11-14T24:99:99Z',
             '2023-13-99T12:00:00Z', '2023-00-00T12:00:00Z',
+            '2023-02-29T12:00:00Z', '1900-02-29T12:00:00Z',
             '2023-11-14T12:00:00+02:00', '2023-11-14T12:00:00-05:00',
             '2023-11-14T12:00', '2023-11-14T', '2023-11-14',
             '2023-11-14TT12:00:00Z', '2023-11-14T12:00:00ZZ',

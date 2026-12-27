@@ -20,6 +20,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   look a key up. The field is `entries` now, so Ruby that reads `.hash` off
   one of these values gets a number instead; read `.entries`.
   Recompile any Ruby you emitted with an older version.
+- **A date the calendar does not have is refused.** `2026-13-99` parsed as
+  2026-01-99, `2026-00-10` as 2026-01-10, and `2026-02-30` stayed as written:
+  a month outside 1..12 fell back to January and nothing looked at the day.
+  `Calendar.from_iso_string` answers `Err` for these now, and a `Date`
+  arriving from Ruby or JSON is a decode error. `Clock.from_iso` and
+  `Instant` read their date part the same way, so they refuse them too. This
+  turns away input that was accepted before.
 
 ## [0.12.2] - 2026-09-24
 
