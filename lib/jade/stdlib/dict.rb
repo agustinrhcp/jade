@@ -62,10 +62,10 @@ module Jade
         'Dict(k, v)',
         constraints: [['Basics.Eq', 'k']],
       ) do |dict, key, fn|
-        current = dict.hash.key?(key) ? Jade::Maybe::Just[dict.hash[key]] : Jade::Maybe::Nothing[]
+        current = dict.entries.key?(key) ? Jade::Maybe::Just[dict.entries[key]] : Jade::Maybe::Nothing[]
         case fn.call(current)
-        in Jade::Maybe::Just[v] then Jade::Dict::Dict[dict.hash.merge(key => v)]
-        in Jade::Maybe::Nothing then Jade::Dict::Dict[dict.hash.except(key)]
+        in Jade::Maybe::Just[v] then Jade::Dict::Dict[dict.entries.merge(key => v)]
+        in Jade::Maybe::Nothing then Jade::Dict::Dict[dict.entries.except(key)]
         end
       end
 
@@ -75,7 +75,7 @@ module Jade
         'String',
         private: true,
       ) do |show_key, show_value, dict|
-        dict.hash
+        dict.entries
           .map { |k, v| "#{show_key.call(k)}: #{show_value.call(v)}" }
           .join(', ')
           .then { "Dict(#{it})" }
@@ -97,7 +97,7 @@ module Jade
         { dict: 'Dict(k, v)', fn: 'k, v -> v2' },
         'Dict(k, v2)',
       ) do |dict, fn|
-        dict.hash
+        dict.entries
           .each_with_object({}) { |(k, v), h| h[k] = fn.call(k, v) }
           .then { Jade::Dict::Dict[it] }
       end
@@ -107,7 +107,7 @@ module Jade
         { dict: 'Dict(k, v)', fn: 'k, v -> Bool' },
         'Dict(k, v)',
       ) do |dict, fn|
-        dict.hash
+        dict.entries
           .select { |k, v| fn.call(k, v) }
           .then { Jade::Dict::Dict[it] }
       end
@@ -117,7 +117,7 @@ module Jade
         { dict: 'Dict(k, v)', initial: 'b', fn: 'k, v, b -> b' },
         'b',
       ) do |dict, initial, fn|
-        dict.hash.reduce(initial) { |acc, (k, v)| fn.call(k, v, acc) }
+        dict.entries.reduce(initial) { |acc, (k, v)| fn.call(k, v, acc) }
       end
 
       function(
@@ -133,8 +133,8 @@ module Jade
         'Dict(k, v)',
         constraints: [['Basics.Eq', 'k']],
       ) do |left, right, combine|
-        right.hash
-          .merge(left.hash) { |_k, r_val, l_val| combine.call(l_val, r_val) }
+        right.entries
+          .merge(left.entries) { |_k, r_val, l_val| combine.call(l_val, r_val) }
           .then { Jade::Dict::Dict[it] }
       end
 

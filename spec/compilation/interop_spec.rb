@@ -1119,14 +1119,14 @@ module Jade
         Structural::Internal
           .dict(Jade::Dict::Dict[{ 'k' => 2 }])
           .run
-          .then { expect(it).to be_ok(have_attributes(hash: { 'k' => 2 })) }
+          .then { expect(it).to be_ok(have_attributes(entries: { 'k' => 2 })) }
       end
 
       it 'hands Ruby an array for a set' do
         Structural::Internal
           .set(Jade::Set::Set[{ 1 => true }])
           .run
-          .then { expect(it).to be_ok(have_attributes(hash: { 1 => true })) }
+          .then { expect(it).to be_ok(have_attributes(entries: { 1 => true })) }
       end
     end
 
