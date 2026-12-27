@@ -27,6 +27,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   arriving from Ruby or JSON is a decode error. `Clock.from_iso` and
   `Instant` read their date part the same way, so they refuse them too. This
   turns away input that was accepted before.
+  `Calendar.from_calendar_date` still builds whatever it is given, so a
+  `2026-02-30` made that way encodes but does not decode.
 
 ## [0.12.2] - 2026-09-24
 
