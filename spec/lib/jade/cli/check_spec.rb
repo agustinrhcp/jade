@@ -65,9 +65,11 @@ module Jade
 
       CLI::Check.diagnose(project, []) => [diagnostic]
 
-      expect(diagnostic.message).to eql 'You are trying to import a module named `Nope` but I cannot find it'
+      expect(diagnostic.message)
+        .to eql 'You are trying to import a module named `Nope` but I cannot find it'
       expect(diagnostic.primary.source.uri).to eql 'lost.jd'
-      expect(diagnostic.primary.source.text.byteslice(diagnostic.primary.span)).to include 'Nope'
+      expect(diagnostic.primary.source.text.byteslice(diagnostic.primary.span))
+        .to eql 'import Nope'
     end
 
     it 'blames the module that imports it, not the one checked' do
