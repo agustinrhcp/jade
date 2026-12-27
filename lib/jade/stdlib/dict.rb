@@ -62,7 +62,13 @@ module Jade
         'Dict(k, v)',
         constraints: [['Basics.Eq', 'k']],
       ) do |dict, key, fn|
-        current = dict.entries.key?(key) ? Jade::Maybe::Just[dict.entries[key]] : Jade::Maybe::Nothing[]
+        current =
+          if dict.entries.key?(key)
+            Jade::Maybe::Just[dict.entries[key]]
+          else
+            Jade::Maybe::Nothing[]
+          end
+
         case fn.call(current)
         in Jade::Maybe::Just[v] then Jade::Dict::Dict[dict.entries.merge(key => v)]
         in Jade::Maybe::Nothing then Jade::Dict::Dict[dict.entries.except(key)]

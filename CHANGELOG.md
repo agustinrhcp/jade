@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Ruby value's field was called `hash`, which is the method Ruby calls to
   look a key up. The field is `entries` now, so Ruby that reads `.hash` off
   one of these values gets a number instead; read `.entries`.
+  Recompile any Ruby you emitted with an older version.
 
 ## [0.12.2] - 2026-09-24
 
