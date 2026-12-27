@@ -30,7 +30,7 @@ module Jade
         'String',
         private: true,
       ) do |show_value, set|
-        set.hash.keys
+        set.entries.keys
           .map { show_value.call(it) }
           .join(', ')
           .then { "Set(#{it})" }
@@ -75,7 +75,7 @@ module Jade
         'Set(b)',
         constraints: [['Basics.Eq', 'b']],
       ) do |set, fn|
-        set.hash.keys
+        set.entries.keys
           .each_with_object({}) { |v, h| h[fn.call(v)] = true }
           .then { Jade::Set::Set[it] }
       end
@@ -85,7 +85,7 @@ module Jade
         { set: 'Set(a)', fn: 'a -> Bool' },
         'Set(a)',
       ) do |set, fn|
-        set.hash
+        set.entries
           .select { |k, _| fn.call(k) }
           .then { Jade::Set::Set[it] }
       end
@@ -95,7 +95,7 @@ module Jade
         { set: 'Set(a)', initial: 'b', fn: 'a, b -> b' },
         'b',
       ) do |set, initial, fn|
-        set.hash.keys.reduce(initial) { |acc, v| fn.call(v, acc) }
+        set.entries.keys.reduce(initial) { |acc, v| fn.call(v, acc) }
       end
 
       function(
@@ -111,8 +111,8 @@ module Jade
         'Set(a)',
         constraints: [['Basics.Eq', 'a']],
       ) do |left, right|
-        left.hash
-          .select { |k, _| right.hash.key?(k) }
+        left.entries
+          .select { |k, _| right.entries.key?(k) }
           .then { Jade::Set::Set[it] }
       end
 
@@ -122,8 +122,8 @@ module Jade
         'Set(a)',
         constraints: [['Basics.Eq', 'a']],
       ) do |left, right|
-        left.hash
-          .reject { |k, _| right.hash.key?(k) }
+        left.entries
+          .reject { |k, _| right.entries.key?(k) }
           .then { Jade::Set::Set[it] }
       end
 

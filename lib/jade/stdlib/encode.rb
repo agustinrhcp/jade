@@ -61,7 +61,7 @@ module Jade
         { k_enc: 'k -> Value', v_enc: 'v -> Value', dict: 'Dict(k, v)' },
         'Value',
       ) { |k_enc, v_enc, dict|
-        dict.hash.map { |k, v| [k_enc.call(k), v_enc.call(v)] }
+        dict.entries.map { |k, v| [k_enc.call(k), v_enc.call(v)] }
       }
 
       # A set is its elements, in insertion order, with no duplicates —
@@ -71,7 +71,7 @@ module Jade
         { encoder: 'a -> Value', set: 'Set(a)' },
         'Value',
       ) { |encoder, set|
-        set.hash.keys.map { encoder.call(it) }
+        set.entries.keys.map { encoder.call(it) }
       }
 
       function(

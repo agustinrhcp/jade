@@ -214,4 +214,41 @@ module Jade
       expect(Pepe.unique_via_poly(8)).to be false
     end
   end
+
+  describe 'Set as a key' do
+    include_context 'with test compiler'
+
+    let(:source) do
+      <<~JADE
+        module Keyed exposing (found, members)
+
+        import Dict
+        import Set
+
+
+        def found -> Maybe(Int)
+          Dict.empty
+            |> Dict.insert(Set.from_list([1, 2]), 5)
+            |> Dict.get(Set.from_list([2, 1]))
+        end
+
+
+        def members -> Int
+          [Set.from_list([1, 2]), Set.from_list([2, 1]), Set.from_list([3])]
+            |> Set.from_list
+            |> Set.size
+        end
+      JADE
+    end
+
+    before { test_compiler.require(source) }
+
+    it 'finds the value under an equal key' do
+      expect(Keyed.found).to eql 5
+    end
+
+    it 'keeps equal members once' do
+      expect(Keyed.members).to eql 2
+    end
+  end
 end

@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Importing a module that does not exist is a compile error.** It points at
   the import. It used to raise Ruby's `Errno::ENOENT`, which ended `jade
   check` with a backtrace.
+- **A `Set` or a `Dict` works as a `Dict` key and as a member of a `Set`.**
+  Both raised `TypeError: no implicit conversion of Hash into Integer`: the
+  Ruby value's field was called `hash`, which is the method Ruby calls to
+  look a key up. The field is `entries` now, so Ruby that reads `.hash` off
+  one of these values gets a number instead; read `.entries`.
 
 ## [0.12.2] - 2026-09-24
 

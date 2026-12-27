@@ -273,12 +273,12 @@ module Jade
 
       it 'round-trips a dict through its key and value instances' do
         expect(Structural::Internal.dict(Jade::Dict::Dict[{ 'k' => 2 }]))
-          .to be_ok(have_attributes(hash: { 'k' => 2 }))
+          .to be_ok(have_attributes(entries: { 'k' => 2 }))
       end
 
       it 'round-trips a set, which drops the duplicates on the way back' do
         expect(Structural::Internal.set(Jade::Set::Set[{ 1 => true, 2 => true }]))
-          .to be_ok(have_attributes(hash: { 1 => true, 2 => true }))
+          .to be_ok(have_attributes(entries: { 1 => true, 2 => true }))
       end
     end
 

@@ -72,17 +72,17 @@ module Jade
   end
 
   module Dict
-    Dict = Data.define(:hash) do
+    Dict = Data.define(:entries) do
       def to_s
-        pairs = hash.map { |k, v| "#{k}: #{v}" }.join(', ')
+        pairs = entries.map { |k, v| "#{k}: #{v}" }.join(', ')
         "Dict(#{pairs})"
       end
     end
   end
 
   module Set
-    Set = Data.define(:hash) do
-      def to_s = "Set(#{hash.keys.join(', ')})"
+    Set = Data.define(:entries) do
+      def to_s = "Set(#{entries.keys.join(', ')})"
     end
   end
 

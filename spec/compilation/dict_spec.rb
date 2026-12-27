@@ -240,7 +240,7 @@ module Jade
 
     it 'counts a stream of words via update + fold' do
       result = Pepe::Internal.counts(%w[a b a c a b])
-      expect(result.hash).to eql({ 'a' => 3, 'b' => 2, 'c' => 1 })
+      expect(result.entries).to eql({ 'a' => 3, 'b' => 2, 'c' => 1 })
     end
 
     it 'compares dicts structurally (Eq)' do
@@ -300,6 +300,43 @@ module Jade
 
     it 'also accepts a list of [k, v] pairs (Encode.dict round-trip shape)' do
       expect(Pepe.size_of([['a', 1], ['b', 2]])).to eql 2
+    end
+  end
+
+  describe 'Dict as a key' do
+    include_context 'with test compiler'
+
+    let(:source) do
+      <<~JADE
+        module Keyed exposing (found, members)
+
+        import Dict
+        import Set
+
+
+        def found -> Maybe(Int)
+          Dict.empty
+            |> Dict.insert(Dict.singleton("a", 1), 5)
+            |> Dict.get(Dict.singleton("a", 1))
+        end
+
+
+        def members -> Int
+          [Dict.singleton("a", 1), Dict.singleton("a", 1), Dict.singleton("b", 1)]
+            |> Set.from_list
+            |> Set.size
+        end
+      JADE
+    end
+
+    before { test_compiler.require(source) }
+
+    it 'finds the value under an equal key' do
+      expect(Keyed.found).to eql 5
+    end
+
+    it 'keeps equal members once' do
+      expect(Keyed.members).to eql 2
     end
   end
 end
