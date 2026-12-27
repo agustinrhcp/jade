@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A module can expose more than one port.** Only the last port of a `uses`
+  block was declared in time to be exposed, so exposing any other was refused
+  with "I cannot find its definition".
+
 ## [0.12.2] - 2026-09-24
 
 ### Fixed

@@ -12,7 +12,7 @@ module Jade
             .reduce(entry) do |acc, fn|
               Symbol
                 .predeclared_interop_function(fn.name)
-                .then { entry.define(it) }
+                .then { acc.define(it) }
             end
             .then { Result[it, []] }
         end
