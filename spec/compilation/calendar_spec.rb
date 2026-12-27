@@ -1,5 +1,6 @@
 require 'spec_helper'
 
+require 'date'
 require 'jade'
 require 'jade/module_loader'
 
@@ -234,6 +235,27 @@ module Jade
       expect(Use::Internal.parse_iso('not-a-date')).to be_err
     end
 
+    it 'returns Err for a month outside 1..12' do
+      %w[2026-00-10 2026-13-10 2026-13-99].each do |str|
+        expect(Use::Internal.parse_iso(str)).to be_err("invalid ISO date: #{str}")
+      end
+    end
+
+    it 'returns Err for a day the month does not have' do
+      %w[2026-01-00 2026-01-32 2026-04-31 2026-02-29 2026-02-30 1900-02-29].each do |str|
+        expect(Use::Internal.parse_iso(str)).to be_err("invalid ISO date: #{str}")
+      end
+    end
+
+    it 'parses the last day of every month' do
+      %w[
+        2026-01-31 2026-02-28 2024-02-29 2000-02-29 2026-03-31 2026-04-30 2026-05-31
+        2026-06-30 2026-07-31 2026-08-31 2026-09-30 2026-10-31 2026-11-30 2026-12-31
+      ].each do |str|
+        expect(Use::Internal.parse_iso(str).then { Use::Internal.iso(it._1) }).to eql str
+      end
+    end
+
     it 'add(Days) advances the date' do
       d = Use::Internal.build(2026, Calendar::May[], 4)
       expect(Use::Internal.shift(d, Calendar::Days[], 10))
@@ -317,6 +339,42 @@ module Jade
 
       it 'fails decoding an invalid ISO date' do
         expect(Json::Internal.date_from_json('"not-a-date"')).to be_err
+      end
+
+      it 'fails decoding a date the calendar does not have' do
+        %w[2026-13-99 2026-02-30 2026-00-10].each do |str|
+          expect(Json::Internal.date_from_json(%("#{str}")))
+            .to be_err(Jade::Decode::Custom["invalid Date: #{str}"])
+        end
+      end
+
+      describe 'the native wire parser against Calendar.from_iso_string' do
+        let(:corpus) do
+          %w[1900 2000 2024 2026]
+            .product((0..13).to_a, [0, 1, 28, 29, 30, 31, 32])
+            .map { format('%s-%02d-%02d', *it) }
+            .concat(['2026-5-4', '2026-05', '2026-05-04-01', '-2026-05-04', '', 'nope'])
+        end
+
+        def jade_parse(str)
+          case Use::Internal.parse_iso(str)
+          in Jade::Result::Ok[date] then date
+          in Jade::Result::Err then nil
+          end
+        end
+
+        it 'accepts and rejects exactly the same strings' do
+          disagreements = corpus.reject { Jade::Stdlib::Text.to_date(it) == jade_parse(it) }
+
+          expect(disagreements).to be_empty
+        end
+
+        it 'accepts exactly the dates Ruby knows' do
+          padded = corpus.grep(/\A\d{4}-\d\d-\d\d\z/)
+          real = padded.select { ::Date.valid_civil?(*it.split('-').map(&:to_i)) }
+
+          expect(padded.select { jade_parse(it) }).to eql real
+        end
       end
     end
   end

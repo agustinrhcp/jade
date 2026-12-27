@@ -204,6 +204,11 @@ module Jade
           end
 
 
+          def valid_date?(y: Int, m: Int, d: Int) -> Bool
+            m >= 1 && m <= 12 && d >= 1 && (d <= 28 || d <= days_in_month(y, month_from_int(m)))
+          end
+
+
           def days_before_year(y: Int) -> Int
             n = y - 1
             n * 365 + n / 4 - n / 100 + n / 400
@@ -261,7 +266,11 @@ module Jade
             in [y, m, day_str]
               case (String.to_int(y), String.to_int(m), String.to_int(day_str))
               in (Just(yi), Just(mi), Just(di))
-                Ok(from_calendar_date(yi, month_from_int(mi), di))
+                if valid_date?(yi, mi, di) then
+                  Ok(from_calendar_date(yi, month_from_int(mi), di))
+                else
+                  Err("invalid ISO date: " ++ s)
+                end
               else Err("invalid ISO date: " ++ s)
               end
             else Err("invalid ISO date: " ++ s)

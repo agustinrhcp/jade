@@ -47,10 +47,9 @@ module Jade
 
         year, month, day = parts.map { int(it) }
         return nil unless year && month && day
+        return nil unless Jade::Calendar::Internal.valid_date?(year, month, day)
 
-        # Answers Jan outside 1..12 and never validates the day — calling
-        # it keeps that. Don't cache the Months: a second compile
-        # redefines the class.
+        # Don't cache the Months: a second compile redefines the class.
         Jade::Calendar::Date[
           year,
           Jade::Calendar::Internal.month_from_int(month),
