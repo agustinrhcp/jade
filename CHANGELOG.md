@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A module can expose more than one port.** Only the last port of a `uses`
   block was declared in time to be exposed, so exposing any other was refused
   with "I cannot find its definition".
+- **Importing a module that does not exist is a compile error.** It points at
+  the import. It used to raise Ruby's `Errno::ENOENT`, which ended `jade
+  check` with a backtrace.
 
 ## [0.12.2] - 2026-09-24
 

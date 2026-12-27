@@ -9,7 +9,7 @@ module Jade
           end
 
           def message
-            "Your are trying to import a module named `#{@name}` but I cannot find it"
+            "You are trying to import a module named `#{@name}` but I cannot find it"
           end
         end
       end

@@ -24,10 +24,10 @@ module Jade
             in AST::ImportDeclaration(module_name:) if stdlib?(module_name, acc_registry)
               [acc_registry, acc_imports]
 
-            in AST::ImportDeclaration(module_name:)
+            in AST::ImportDeclaration(module_name:) => import
               # TODO: [ModuleLoaderRefactor] This is more of DependencyLoader
               [
-                ModuleLoader.load_import(module_name, acc_registry),
+                load_import(import, entry, acc_registry),
                 acc_imports + [module_name],
               ]
 
@@ -36,6 +36,15 @@ module Jade
             end
           end
           .then { |registry, imports| registry.add_dependencies(entry, imports) }
+      end
+
+      def load_import(import, entry, registry)
+        ModuleLoader.load_import(import.module_name, registry)
+      rescue Errno::ENOENT
+        Frontend::ForwardDeclaration::Error::ModuleNotFound
+          .new(entry, import.range, name: import.module_name)
+          .then { Diagnostics::List.empty.add(it.to_diagnostic) }
+          .then { raise CompilationError.new(it) }
       end
 
       def stdlib?(module_name, registry)

@@ -52,6 +52,33 @@ module Jade
       expect(messages).to be_empty
     end
 
+    it 'points at an import of a module that does not exist' do
+      write('lost', <<~JADE)
+        module Lost exposing (one)
+
+        import Nope
+
+        def one -> Int
+          1
+        end
+      JADE
+
+      CLI::Check.diagnose(project, []) => [diagnostic]
+
+      expect(diagnostic.message).to eql 'You are trying to import a module named `Nope` but I cannot find it'
+      expect(diagnostic.primary.source.uri).to eql 'lost.jd'
+      expect(diagnostic.primary.source.text.byteslice(diagnostic.primary.span)).to include 'Nope'
+    end
+
+    it 'blames the module that imports it, not the one checked' do
+      write('top', "module Top exposing (..)\n\nimport Middle\n")
+      write('middle', "module Middle exposing (..)\n\nimport Nope\n")
+
+      CLI::Check.diagnose(project, ['top.jd']) => [diagnostic]
+
+      expect(diagnostic.primary.source.uri).to eql 'middle.jd'
+    end
+
     it 'catches a stdlib function that does not exist' do
       write('bad', invented)
 
