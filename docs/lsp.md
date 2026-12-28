@@ -77,7 +77,7 @@ $ jade q syntax lambda
 ```
 
 The forms are `def`, `type`, `struct`, `case`, `if`, `module`, `import`,
-`interface`, `implements`, `uses`, `lambda` — the same corpus the editor
+`interface`, `implements`, `uses`, `lambda` — the same list the editor
 offers as completions, so the two can't drift. They're templates, not
 compilable programs. It reads no files and needs no project.
 

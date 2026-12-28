@@ -349,7 +349,7 @@ module Jade
       end
 
       describe 'the native wire parser against Calendar.from_iso_string' do
-        let(:corpus) do
+        let(:date_strings) do
           %w[1900 2000 2024 2026]
             .product((0..13).to_a, [0, 1, 28, 29, 30, 31, 32])
             .map { format('%s-%02d-%02d', *it) }
@@ -364,13 +364,13 @@ module Jade
         end
 
         it 'accepts and rejects exactly the same strings' do
-          disagreements = corpus.reject { Jade::Stdlib::Text.to_date(it) == jade_parse(it) }
+          disagreements = date_strings.reject { Jade::Stdlib::Text.to_date(it) == jade_parse(it) }
 
           expect(disagreements).to be_empty
         end
 
         it 'accepts exactly the dates Ruby knows' do
-          padded = corpus.grep(/\A\d{4}-\d\d-\d\d\z/)
+          padded = date_strings.grep(/\A\d{4}-\d\d-\d\d\z/)
           real = padded.select { ::Date.valid_civil?(*it.split('-').map(&:to_i)) }
 
           expect(padded.select { jade_parse(it) }).to eql real
