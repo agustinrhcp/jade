@@ -1,9 +1,9 @@
-module Pipelines exposing (safe_divide, shout)
+module Pipelines exposing (greet, shout)
 
-def safe_divide(a: Int, b: Int) -> Maybe(Int)
-  case b == 0
-  in True then Nothing
-  in False then Just(a / b)
+def greet(name: Maybe(String)) -> String
+  case name
+  in Just(known) then "Hello, " ++ known
+  in Nothing then "Hello, stranger"
   end
 end
 
