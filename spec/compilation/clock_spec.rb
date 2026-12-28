@@ -402,9 +402,9 @@ module Jade
       # while `Clock.from_iso` is still the Jade parser. They have to accept
       # exactly the same strings and produce exactly the same Instants, so
       # compare them rather than restate whatever the grammar happens to be.
-      # Timezone offsets are in the corpus because neither one accepts them.
+      # Timezone offsets are in the list because neither one accepts them.
       describe 'the native wire parser against Clock.from_iso' do
-        let(:corpus) do
+        let(:instant_strings) do
           [
             '2023-11-14T22:13:20Z', '2023-11-14 22:13:20', '2023-11-14T22:13:20',
             '2023-11-14T22:13:20.5Z', '2023-11-14T22:13:20.25Z',
@@ -430,7 +430,7 @@ module Jade
         end
 
         it 'accepts and rejects exactly the same strings' do
-          disagreements = corpus.reject do |str|
+          disagreements = instant_strings.reject do |str|
             Jade::Stdlib::Text.to_instant(str) == jade_parse(str)
           end
 
@@ -438,7 +438,7 @@ module Jade
         end
 
         it 'covers both outcomes, so the comparison is not vacuous' do
-          expect(corpus.map { jade_parse(it).nil? }.uniq).to contain_exactly(true, false)
+          expect(instant_strings.map { jade_parse(it).nil? }.uniq).to contain_exactly(true, false)
         end
       end
 

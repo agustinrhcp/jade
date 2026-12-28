@@ -863,7 +863,7 @@ passed on 0.11.3 may not pass on this one.
   `(args) -> { body }`, plus `def`, `type`, `struct`, `case`, `if`, `module`,
   `import`, `interface`, `implements`, `uses`. Signatures answer "does this
   function exist and what does it take", never "how is a lambda spelled", and
-  that second question has its own wrong answers. It serves the corpus the
+  that second question has its own wrong answers. It serves the forms the
   editor already offers as completions, so the two can't drift; needs no
   project and reads no files.
 
