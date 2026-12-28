@@ -92,15 +92,15 @@ end</textarea>
 
     def area(shape)
       case shape
-      in Shapes::Circle(r) then ((3.14159 * r) * r)
-      in Shapes::Rectangle(w, h) then (w * h)
+      in ::Shapes::Circle(r) then ((3.14159 * r) * r)
+      in ::Shapes::Rectangle(w, h) then (w * h)
       end
     end
 
     def describe(shape)
       case shape
-      in Shapes::Circle(_) then "circle"
-      in Shapes::Rectangle(_, _) then "rectangle"
+      in ::Shapes::Circle(_) then "circle"
+      in ::Shapes::Rectangle(_, _) then "rectangle"
       end
     end
   end
@@ -121,12 +121,12 @@ end</pre></div>
         <div class="editor">
           <pre class="code" data-mirror aria-hidden="true"></pre>
           <textarea class="code" data-src="pipelines" spellcheck="false" autocapitalize="off"
-            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Pipelines exposing (safe_divide, shout)
+            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Pipelines exposing (greet, shout)
 
-def safe_divide(a: Int, b: Int) -&gt; Maybe(Int)
-  case b == 0
-  in True then Nothing
-  in False then Just(a / b)
+def greet(name: Maybe(String)) -&gt; String
+  case name
+  in Just(known) then "Hello, " ++ known
+  in Nothing then "Hello, stranger"
   end
 end
 
@@ -146,10 +146,10 @@ end</textarea>
   module Internal
     extend self
 
-    def safe_divide(a, b)
-      case (b == 0)
-      in true then Jade::Maybe::Nothing[]
-      in false then Jade::Maybe::Just[(a / b)]
+    def greet(name)
+      case name
+      in ::Jade::Maybe::Just(known) then ("Hello, " + known)
+      in ::Jade::Maybe::Nothing then "Hello, stranger"
       end
     end
 
@@ -158,15 +158,16 @@ end</textarea>
     end
   end
 
-  def self.safe_divide(a, b)
-    Internal.safe_divide(
-      Jade::Interop::Boundary.integer("Int", a),
-      Jade::Interop::Boundary.integer("Int", b),
-    ).then { it.is_a?(::Jade::Maybe::Just) ? it._1 : nil }
+  def self.greet(name)
+    Internal.greet(
+      name.then { it.nil? ? Jade::Maybe::Nothing[] : Jade::Maybe::Just[Jade::Interop::Boundary.string("String", it, "Pipelines.greet(name)")] },
+    )
   end
 
   def self.shout(words)
-    Internal.shout(Jade::Interop::Boundary.list_of(::String, "List(String)", words))
+    Internal.shout(
+      Jade::Interop::Boundary.list_of(::String, "List(String)", words, "Pipelines.shout(words)"),
+    )
   end
 end</pre></div>
       </div>
@@ -209,10 +210,12 @@ end</textarea>
   def self.decode_person(value)
     Jade::Interop::Boundary.hash("Person", value).then do |h|
       ::Records::Person[
-        Jade::Interop::Boundary.string("String", h["name"]),
-        Jade::Interop::Boundary.integer("Int", h["age"]),
-        Jade::Interop::Boundary.string("String", h["email"]),
+        Jade::Interop::Boundary.string("String", h["name"], ".name"),
+        Jade::Interop::Boundary.integer("Int", h["age"], ".age"),
+        Jade::Interop::Boundary.string("String", h["email"], ".email"),
       ]
+    rescue Jade::Interop::DecodeError =&gt; e
+      raise Jade::Interop::Boundary.blame(e, h, "Person")
     end
   end
 
@@ -221,7 +224,9 @@ end</textarea>
   end
 
   def self.birthday(person)
-    encode_person(Internal.birthday(decode_person(person)))
+    encode_person(Internal.birthday(
+      Jade::Interop::Boundary.at("Records.birthday(person)") { decode_person(person) },
+    ))
   end
 end</pre></div>
       </div>
