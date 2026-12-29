@@ -145,7 +145,6 @@ module Jade
         'Dict.to_list'    => ->(d)          { "#{d}.entries.map { |k, v| Jade::Tuple::Tuple2[k, v] }" },
         'Dict.from_list'  => ->(pairs)      { "Jade::Dict::Dict[#{pairs}.each_with_object({}) { |p, h| h[p._1] = p._2 }]" },
         'Dict.union'      => ->(l, r)       { "Jade::Dict::Dict[#{r}.entries.merge(#{l}.entries)]" },
-        'Dict.dict_eq'    => ->(a, b)       { "(#{a}.entries == #{b}.entries)" },
 
         'Set.empty'       => ->()           { "Jade::Set::Set[{}]" },
         'Set.singleton'   => ->(v)          { "Jade::Set::Set[{ #{v} => true }]" },
