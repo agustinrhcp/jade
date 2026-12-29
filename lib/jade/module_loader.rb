@@ -87,17 +87,17 @@ module Jade
     def compile_with_cache(entry, registry, digests, cache_dir, tolerant)
       return [compile_one(entry, registry, tolerant:), nil] unless cache_dir
 
-      key = direct_deps(entry.name, registry)
+      dep_digests = direct_deps(entry.name, registry)
         .filter_map { |dep| digests[dep]&.then { [dep, it] } }
-        .then { Cache.compute_key(entry, it) }
+      key = Cache.compute_key(entry, dep_digests)
 
       Cache.read(cache_dir, entry.name, key) ||
-        compile_and_write(entry, registry, cache_dir, key, tolerant)
+        compile_and_write(entry, registry, cache_dir, key, dep_digests, tolerant)
     end
 
-    def compile_and_write(entry, registry, cache_dir, key, tolerant)
+    def compile_and_write(entry, registry, cache_dir, key, dep_digests, tolerant)
       compile_one(entry, registry, tolerant:)
-        .then { [it, it.interface_digest] }
+        .then { [it, it.interface_digest(dep_digests)] }
         .tap { |(compiled, digest)| Cache.write(cache_dir, entry.name, compiled, key, digest) }
     end
 
