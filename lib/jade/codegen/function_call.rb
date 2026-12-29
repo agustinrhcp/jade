@@ -342,6 +342,9 @@ module Jade
         in Symbol::StdlibFunction
           fn.codegen
 
+        in Symbol::InteropFunction
+          PortCodec.task_call(fn, registry)
+
         # Ruby-block intrinsic that declares a constraint for type-system
         # honesty but doesn't consume the dict at runtime (Dict ops use Ruby
         # `==`, etc.). The dispatches are dropped — the block sees only the

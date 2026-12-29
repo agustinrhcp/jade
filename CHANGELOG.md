@@ -101,6 +101,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A binding no longer hides a field with the same name in an operator's
   `implements`.** In `(==): (a, b) -> { ... }`, a branch that bound `size`
   made `a.size` read the binding.
+- **`implements` can name an imported function or a port.** An imported function
+  was registered under the implementing module, so dispatching to it at run time
+  called a method that does not exist, and naming a port crashed the compiler.
 - **A module can expose more than one port.** Only the last port of a `uses`
   block was declared in time to be exposed, so exposing any other was refused
   with "I cannot find its definition".

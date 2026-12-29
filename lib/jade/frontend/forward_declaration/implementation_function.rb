@@ -29,7 +29,7 @@ module Jade
           in AST::VariableReference
             [
               entry,
-              Symbol.value_ref(entry.name, fn.name),
+              entry.lookup_value(fn.name)&.to_ref || Symbol.value_ref(entry.name, fn.name),
             ]
           end
         end

@@ -276,6 +276,95 @@ module Jade
 
         expect(BareCrossModule.run('hi')).to eql 'hi'
       end
+
+      it 'registers the function for dispatch at run time' do
+        test_compiler.require(source)
+
+        expect(Runtime.impl_for('BareCrossModule.Echo', 'hi')['echo'].call('hi')).to eql 'hi'
+      end
+    end
+
+    context 'bare reference to a function another Jade module defines' do
+      let(:imported) do
+        <<~JADE
+          module BareImported exposing (any_size)
+
+          def any_size(x: a) -> Int
+            7
+          end
+        JADE
+      end
+
+      let(:source) do
+        <<~JADE
+          module BareImporting exposing (run)
+
+          import BareImported exposing (any_size)
+
+
+          interface Sized(a) with
+            size : a -> Int
+          end
+
+
+          implements Sized(String) with
+            size: any_size
+          end
+
+
+          def run(s: String) -> Int
+            size(s)
+          end
+        JADE
+      end
+
+      it 'registers the function for dispatch at run time' do
+        test_compiler.require(imported)
+        test_compiler.require(source)
+
+        expect(BareImporting.run('hi')).to eql 7
+        expect(Runtime.impl_for('BareImporting.Sized', 'hi')['size'].call('hi')).to eql 7
+      end
+    end
+
+    context 'bare reference to a port' do
+      module ShoutPort
+        extend Jade::Port
+
+        task(:shout) { |t, text| t.ok(text.upcase) }
+      end
+
+      let(:source) do
+        <<~JADE
+          module BarePort exposing (run)
+
+          uses Jade::ShoutPort with
+            shout : String -> Task(String, Never)
+          end
+
+
+          interface Loud(a) with
+            loud : a -> Task(String, Never)
+          end
+
+
+          implements Loud(String) with
+            loud: shout
+          end
+
+
+          def run(s: String) -> Task(String, Never)
+            loud(s)
+          end
+        JADE
+      end
+
+      it 'runs the port' do
+        test_compiler.require(source)
+
+        expect(BarePort::Internal.run('hi').run).to be_ok('HI')
+        expect(Runtime.impl_for('BarePort.Loud', 'hi')['loud'].call('hi').run).to be_ok('HI')
+      end
     end
   end
 end
