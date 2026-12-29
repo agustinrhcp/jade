@@ -264,9 +264,9 @@ module Jade
           JADE
         end
 
-        it 'is the implementation, which has no enclosing declaration' do
+        it 'is the function the lambda is compiled to' do
           expect(owners_of.(['M', 'same?']))
-            .to eq [[:impl, *entry.implementations.keys.first]]
+            .to eq [['M', '__impl_Eq_Pepe_x28x3dx3dx29__']]
         end
       end
 

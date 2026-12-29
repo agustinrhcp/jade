@@ -22,8 +22,21 @@ module Jade
         atoms.keys.flat_map(&:capabilities).uniq.sort
       end
 
-      def path_to(atom)
-        atoms[atom]
+      def nearest(capability)
+        atoms
+          .select { |atom, _| atom.capabilities.include?(capability) }
+          .min_by { |_, path| path.size }
+      end
+
+      def extend_with(found)
+        with(
+          atoms: found
+            .select { |kind, _, _| kind == :atom }
+            .reverse
+            .to_h { |_, atom, path| [atom, path] }
+            .merge(atoms),
+          complete: complete && found.none? { |kind, _, _| kind == :unknown },
+        )
       end
     end
   end
