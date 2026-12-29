@@ -1,6 +1,9 @@
 require 'set'
 
 require 'jade/symbol'
+require 'jade/capabilities/atom'
+require 'jade/capabilities/propagation'
+require 'jade/capabilities/reach'
 require 'jade/frontend/usage_analysis/reference_index'
 require 'jade/module_loader/topological_sort'
 
@@ -27,60 +30,19 @@ module Jade
 
     PROPAGATING = ::Set[:called, :as_value].freeze
 
-    # `capabilities` are the names an atom is permitted and diffed under.
-    # An untagged port falls back to its own qualified name rather than to
-    # nothing, which keeps the port -> capability map total: tagging is
-    # then purely a matter of reading well, and can never change what the
-    # analysis catches.
-    Atom = Data.define(:kind, :module_name, :name, :host, :capabilities) do
-      def to_s
-        case kind
-        in :port then "#{host}.#{name}"
-        in :intrinsic then "#{module_name}.#{name}"
-        end
-      end
-    end
-
-    # `atoms` maps each reachable atom to the shortest path of intermediate
-    # functions leading to it, which is what makes a reported effect
-    # actionable rather than a puzzle. `complete` is false when a reference
-    # along the way could not be resolved: the set is then a lower bound,
-    # and no caller may read it as the whole story.
-    Reach = Data.define(:atoms, :complete) do
-      def self.pure
-        new(atoms: {}, complete: true)
-      end
-
-      def pure?
-        atoms.empty? && complete
-      end
-
-      def names
-        atoms.keys.map(&:to_s).sort
-      end
-
-      def capabilities
-        atoms.keys.flat_map(&:capabilities).uniq.sort
-      end
-
-      def path_to(atom)
-        atoms[atom]
-      end
-    end
-
     Node = Data.define(:atoms, :edges, :complete)
 
     def analyze(registry)
       dependencies_first(registry)
         .flat_map { nodes_for(it, registry) }
         .to_h
-        .then { settle(it, seed(it)) }
+        .then { Propagation.settle(it) }
     end
 
     # An atom is its own reach: it never appears as a graph node, since it
     # has no Jade body to walk.
     def for(registry, symbol)
-      atom(symbol)
+      Atom.from_symbol(symbol)
         .then { it ? Reach[{ it => [] }, true] : analyze(registry).fetch(key_for(symbol), Reach.pure) }
     end
 
@@ -88,7 +50,7 @@ module Jade
       registry
         .modules
         .each_value
-        .flat_map { it.defined_values.each_value.filter_map { |sym| atom(sym) } }
+        .flat_map { it.defined_values.each_value.filter_map { |sym| Atom.from_symbol(sym) } }
         .sort_by(&:to_s)
     end
 
@@ -156,7 +118,7 @@ module Jade
 
       case resolve(key, registry)
       in Symbol::InteropFunction | Symbol::StdlibFunction => sym
-        atom(sym).then { it ? [[:atom, it]] : [] }
+        Atom.from_symbol(sym).then { it ? [[:atom, it]] : [] }
 
       in Symbol::Function
         [[:edge, key]]
@@ -186,56 +148,6 @@ module Jade
         .get(key.first)
         &.defined_values
         &.[](key.last)
-    end
-
-    def atom(symbol)
-      case symbol
-      in Symbol::InteropFunction(module_name:, name:, interop_module_name:, capabilities:)
-        Atom[:port, module_name, name, interop_module_name, []]
-          .then { it.with(capabilities: capabilities.empty? ? [it.to_s] : capabilities) }
-
-      in Symbol::StdlibFunction(module_name:, name:, effect: String => effect)
-        Atom[:intrinsic, module_name, name, nil, [effect]]
-
-      else
-        nil
-      end
-    end
-
-    def seed(nodes)
-      nodes.to_h { |key, node| [key, Reach[node.atoms.to_h { [it, []] }, node.complete]] }
-    end
-
-    def settle(nodes, reach)
-      loop do
-        break reach if nodes.count { |key, node| absorb(reach, key, node) }.zero?
-      end
-    end
-
-    def absorb(reach, key, node)
-      node
-        .edges
-        .select { reach.key?(it) }
-        .reduce(reach[key]) { |acc, callee| merge(acc, reach[callee], callee) }
-        .then { it == reach[key] ? false : !!(reach[key] = it) }
-    end
-
-    def merge(into, from, callee)
-      Reach[
-        into.atoms.merge(shortened(into, from, callee)),
-        into.complete && from.complete,
-      ]
-    end
-
-    def shortened(into, from, callee)
-      from
-        .atoms
-        .reject { |atom, path| already_shorter?(into.atoms[atom], path) }
-        .transform_values { [callee] + it }
-    end
-
-    def already_shorter?(existing, path)
-      existing && existing.size <= path.size + 1
     end
   end
 end

@@ -107,11 +107,13 @@ module Jade
         "#{node.name}#{format_tags(node.tags)} : #{format_type(node.type)}"
       end
 
+      private
+
       def format_tags(tags)
         return '' if tags.empty?
 
         tags
-          .map { (it.path + [it.name]).join('.') }
+          .map { format_node(it) }
           .then { it.one? ? " as #{it.first}" : " as (#{it.join(', ')})" }
       end
     end
