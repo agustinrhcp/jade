@@ -473,6 +473,103 @@ module Jade
       end
     end
 
+    context 'and_map over three fields' do
+      let(:source) do
+        <<~JADE
+          module Triple exposing (from_constructor, from_failure, from_lambda, from_shared)
+
+          import Decode exposing (DecodeError, Decoder, Value)
+
+
+          struct T = {
+            a: Int,
+            b: Int,
+            c: Int
+          }
+
+
+          def fields(start: Decoder(Int -> (Int -> (Int -> T)))) -> Decoder(T)
+            start
+              |> Decode.and_map(Decode.index(0, Decode.int))
+              |> Decode.and_map(Decode.index(1, Decode.int))
+              |> Decode.and_map(Decode.index(2, Decode.int))
+          end
+
+
+          def from_constructor(value: Value) -> Result(T, DecodeError)
+            Decode.decode(fields(Decode.succeed(^T)), value)
+          end
+
+
+          def from_failure(value: Value) -> Result(T, DecodeError)
+            Decode.decode(fields(Decode.fail("no")), value)
+          end
+
+
+          def from_shared(value: Value) -> Result(List(T), DecodeError)
+            partial = Decode.succeed(^T)
+              |> Decode.and_map(Decode.index(0, Decode.int))
+              |> Decode.and_map(Decode.index(1, Decode.int))
+            Decode.decode(
+              Decode.sequence([
+                Decode.and_map(partial, Decode.index(2, Decode.int)),
+                Decode.and_map(partial, Decode.index(0, Decode.int)),
+              ]),
+              value,
+            )
+          end
+
+
+          def from_lambda(value: Value) -> Result(T, DecodeError)
+            Decode.decode(
+              fields(Decode.succeed((a) -> {
+                (b) -> {
+                  (c) -> { T(c, b, a) }
+                }
+              })),
+              value,
+            )
+          end
+        JADE
+      end
+
+      let(:wrong_type) { Decode::WrongType['Int', 'String'] }
+      let(:refused) { Decode::Custom['no'] }
+
+      before { test_compiler.require(source) }
+
+      it 'passes the fields in order' do
+        expect(Triple::Internal.from_constructor([1, 2, 3]))
+          .to be_ok(have_attributes(a: 1, b: 2, c: 3))
+        expect(Triple::Internal.from_lambda([1, 2, 3]))
+          .to be_ok(have_attributes(a: 3, b: 2, c: 1))
+      end
+
+      it 'builds two decoders from one partial chain' do
+        expect(Triple::Internal.from_shared([1, 2, 3]))
+          .to be_ok(match([have_attributes(a: 1, b: 2, c: 3), have_attributes(a: 1, b: 2, c: 1)]))
+      end
+
+      it 'reports the error of a chain that starts with a failure first' do
+        first = Decode::Multiple[[refused, Decode::AtIndex[0, wrong_type]]]
+
+        expect(Triple::Internal.from_failure([1, 2, 3])).to be_err(refused)
+        expect(Triple::Internal.from_failure(['x', 2, 3])).to be_err(first)
+      end
+
+      it 'reports one bad field on its own' do
+        expect(Triple::Internal.from_constructor([1, 'x', 3]))
+          .to be_err(Decode::AtIndex[1, wrong_type])
+      end
+
+      it 'nests the errors of several bad fields from the left' do
+        first, second, third = (0..2).map { Decode::AtIndex[it, wrong_type] }
+
+        expect(Triple::Internal.from_constructor(%w[x y z]))
+          .to be_err(Decode::Multiple[[Decode::Multiple[[first, second]], third]])
+      end
+    end
+
     context 'auto-derived Decodable with Maybe field' do
       let(:source) do
         <<~JADE

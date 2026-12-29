@@ -117,6 +117,8 @@ module Jade
       INTRINSICS[name] || fail("Intrinsic #{name} does not exist")
     end
 
+    Curried = Class.new(::Proc)
+
     # Hand-rolled currying for generated constructors. Ruby's Method#curry
     # corrupts the heap under GC compaction (the GC marks a T_NONE object
     # while a curried call is in flight) when a curried proc is built once
@@ -127,11 +129,11 @@ module Jade
       return fn if arity <= 1
 
       build = ->(acc) {
-        ->(*xs) {
+        Curried.new do |*xs|
           (acc + xs).then do |args|
-            args.length >= arity ? fn.call(*args) : build.call(args)
+            args.length >= arity ? fn[*args] : build.call(args)
           end
-        }
+        end
       }
       build.call([])
     end

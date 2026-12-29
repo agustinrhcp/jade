@@ -52,6 +52,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   When the fold is given a lambda that returns its `Dict` through
   `Dict.insert` or `Dict.remove`, it fills one `Dict` in place. Any other use
   of the `Dict`, such as reading it inside another function, still copies.
+- **A curried constructor, such as `^Person`, builds its value in one call.**
+  It compiled to one lambda per field, and a decoder called them one by one
+  for every row. The decoders themselves also create fewer objects.
 
 ### Fixed
 

@@ -20,6 +20,7 @@ require 'jade/codegen/transforms/self_call'
 require 'jade/codegen/transforms/tail_call'
 require 'jade/codegen/transforms/fold_shape'
 require 'jade/codegen/transforms/fold_into_dict'
+require 'jade/codegen/transforms/curried_constructor'
 require 'jade/codegen/function_declaration'
 require 'jade/codegen/function_call'
 require 'jade/codegen/implementation'
@@ -295,6 +296,9 @@ module Jade
         Pattern::Constructor.generate(node, registry)
 
       in AST::Lambda(params:, body:)
+        Transforms::CurriedConstructor.try_for(node, registry)
+          .then { return it if it }
+
         param_strs = params.zip(0..).map { |p, i| param_name(p, i) }
 
         params
