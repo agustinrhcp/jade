@@ -177,6 +177,56 @@ module Jade
         end
       end
 
+      describe 'didChange in a module that imports another' do
+        let(:root) do
+          <<~JADE
+            module Root exposing (m)
+
+            import Leaf exposing (n)
+
+
+            def m -> Int
+              n
+            end
+          JADE
+        end
+
+        it 'reuses the import instead of compiling it again' do
+          root_uri = "file://#{src}/root.jd"
+          File.write(File.join(src, 'leaf.jd'), leaf)
+          File.write(File.join(src, 'root.jd'), root)
+
+          opened, _ = Handlers.dispatch(initialized_state, {
+            'method' => 'textDocument/didOpen',
+            'params' => { 'textDocument' => { 'uri' => root_uri, 'text' => root } },
+          })
+          edited, _ = Handlers.dispatch(opened, {
+            'method' => 'textDocument/didChange',
+            'params' => {
+              'textDocument' => { 'uri' => root_uri },
+              'contentChanges' => [{ 'text' => root.sub("  n\n", "  n + 1\n") }],
+            },
+          })
+
+          expect(edited.registry.modules['Leaf'].equal?(opened.registry.modules['Leaf'])).to be true
+        end
+
+        it 'carries what it compiled from one root of the project to the next' do
+          other_root = root.sub('module Root', 'module OtherRoot')
+          File.write(File.join(src, 'leaf.jd'), leaf)
+          File.write(File.join(src, 'root.jd'), root)
+          File.write(File.join(src, 'other_root.jd'), other_root)
+
+          state, _ = Handlers.dispatch(initialized_state, {
+            'method' => 'textDocument/didOpen',
+            'params' => { 'textDocument' => { 'uri' => "file://#{src}/root.jd", 'text' => root } },
+          })
+
+          expect(state.registry.memory.compiled.keys)
+            .to contain_exactly('Leaf', 'Root', 'OtherRoot')
+        end
+      end
+
       describe 'didChange that breaks a module another open file imports' do
         let(:root_uri) { "file://#{src}/root.jd" }
         let(:broken)   { leaf.sub('42', '"a"') }

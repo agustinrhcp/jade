@@ -357,7 +357,7 @@ module Jade
       def compile_unless_seen((diagnostics, registry, seen), state, overlays, entry)
         return [diagnostics, registry, seen] if seen.include?(entry)
 
-        compile(state, entry, overlays)
+        compile(state, entry, overlays, registry || state.registry || Registry.new)
           .then { |(compiled, found)| [diagnostics.merge(found), compiled || registry, seen + compiled_paths(compiled)] }
       end
 
@@ -371,9 +371,16 @@ module Jade
           .filter_map { it.source&.uri }
       end
 
-      def compile(state, entry_path, overlays)
+      def compile(state, entry_path, overlays, previous)
         ModuleLoader
-          .load(state.source_root, entry_path, cache_dir: state.cache_dir, tolerant: true, overlays:)
+          .load(
+            state.source_root,
+            entry_path,
+            cache_dir: state.cache_dir,
+            tolerant: true,
+            overlays:,
+            previous:,
+          )
           .then { [it, collect_diagnostics(it, state.source_root)] }
       rescue Jade::CompilationError => e
         [nil, diagnostics_by_uri(e.diagnostics, state.source_root)]

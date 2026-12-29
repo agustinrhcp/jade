@@ -2,14 +2,24 @@ require 'jade/module_loader'
 require 'jade/entry'
 
 module Jade
-  Registry = Data.define(:modules, :implementations, :source_root, :dependency_graph, :overlays) do
-    def initialize(modules: {}, implementations: {}, source_root: nil, dependency_graph: nil, overlays: {})
+  Registry = Data.define(
+    :modules, :implementations, :source_root, :dependency_graph, :overlays, :memory
+  ) do
+    def initialize(
+      modules: {},
+      implementations: {},
+      source_root: nil,
+      dependency_graph: nil,
+      overlays: {},
+      memory: ModuleLoader::Memory.empty
+    )
       super(
         modules:,
         implementations:,
         source_root:,
         dependency_graph: dependency_graph || ModuleLoader::DependencyGraph.new,
         overlays:,
+        memory:,
       )
     end
 

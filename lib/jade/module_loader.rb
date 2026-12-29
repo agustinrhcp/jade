@@ -10,6 +10,7 @@ require 'jade/module_loader/build'
 require 'jade/module_loader/cache'
 require 'jade/module_loader/dependency_resolver'
 require 'jade/module_loader/dependency_graph'
+require 'jade/module_loader/memory'
 require 'jade/module_loader/module_name'
 require 'jade/module_loader/normalize'
 require 'jade/module_loader/topological_sort'
@@ -21,9 +22,16 @@ module Jade
   module ModuleLoader
     extend self
 
-    def load(source_root, path, cache_dir: nil, tolerant: false, overlays: {})
+    def load(
+      source_root,
+      path,
+      cache_dir: nil,
+      tolerant: false,
+      overlays: {},
+      previous: Registry.new
+    )
       Source.load(source_root, path, overlays:)
-        .then { load_(it, new_registry(source_root, overlays:), entry: true) }
+        .then { load_(it, new_registry(source_root, overlays:, memory: previous.memory), entry: true) }
         .then { Stdlib.apply(it) }
         .then { compile(it, cache_dir:, tolerant:) }
     end
@@ -58,8 +66,18 @@ module Jade
             [acc.update_module(blocked(entry, dependency)), digests]
 
           else
-            compile_with_cache(entry, acc, digests, cache_dir, tolerant)
-              .then { |(compiled, digest)| [acc.update_module(compiled), digests.merge(entry.name => digest)] }
+            dep_digests = digests.slice(*direct_deps(entry.name, acc)).to_a
+            key = Cache.compute_key(entry, dep_digests)
+
+            compile_with_cache(entry, acc, cache_dir, key, dep_digests, tolerant)
+              .then do |(compiled, digest)|
+                [
+                  acc
+                    .update_module(compiled)
+                    .with(memory: acc.memory.remember_compiled(compiled, key:, digest:)),
+                  digests.merge(entry.name => digest),
+                ]
+              end
           end
         end
         .first
@@ -94,21 +112,18 @@ module Jade
       end
     end
 
-    def compile_with_cache(entry, registry, digests, cache_dir, tolerant)
-      return [compile_one(entry, registry, tolerant:), nil] unless cache_dir
-
-      dep_digests = direct_deps(entry.name, registry)
-        .filter_map { |dep| digests[dep]&.then { [dep, it] } }
-      key = Cache.compute_key(entry, dep_digests)
-
-      Cache.read(cache_dir, entry.name, key) ||
-        compile_and_write(entry, registry, cache_dir, key, dep_digests, tolerant)
+    def compile_with_cache(entry, registry, cache_dir, key, dep_digests, tolerant)
+      registry.memory.find_compiled(entry.name, key) ||
+        (cache_dir && Cache.read(cache_dir, entry.name, key)) ||
+        compile_fresh(entry, registry, cache_dir, key, dep_digests, tolerant)
     end
 
-    def compile_and_write(entry, registry, cache_dir, key, dep_digests, tolerant)
+    def compile_fresh(entry, registry, cache_dir, key, dep_digests, tolerant)
       compile_one(entry, registry, tolerant:)
         .then { [it, it.interface_digest(dep_digests)] }
-        .tap { |(compiled, digest)| Cache.write(cache_dir, entry.name, compiled, key, digest) }
+        .tap do |(compiled, digest)|
+          Cache.write(cache_dir, entry.name, compiled, key, digest) if cache_dir
+        end
     end
 
     def write_entry(entry, path)
@@ -135,6 +150,15 @@ module Jade
     end
 
     def load_(source, registry, entry: false)
+      (registry.memory.find_parsed(source) || parse(source))
+        .then do |parsed|
+          registry
+            .with(memory: registry.memory.remember_parsed(parsed))
+            .add_module(parsed.with(entry:))
+        end
+    end
+
+    def parse(source)
       Lexer.tokenize(source)
         .then { Parsing.parse(it, source:) }
         .on_err do |err|
@@ -150,8 +174,7 @@ module Jade
 
       Frontend::CommentAttacher
         .attach(raw_ast, comments, source)
-        .then { Registry.entry(source.to_module_name).with(ast: it, source:, entry:) }
-        .then { registry.add_module(it) }
+        .then { Registry.entry(source.to_module_name).with(ast: it, source:) }
     end
 
     # Stdlib content is identical across calls; loading it dominates
@@ -159,9 +182,9 @@ module Jade
     # post-Stdlib.load Registry once per process and stamp the per-call
     # source_root + overlays on a copy. Invalidated only on restart —
     # acceptable since compiler code changes need a restart anyway.
-    def new_registry(source_root, overlays: {})
+    def new_registry(source_root, overlays:, memory:)
       @stdlib_base ||= Stdlib.load(Registry.new)
-      @stdlib_base.with(source_root:, overlays:)
+      @stdlib_base.with(source_root:, overlays:, memory:)
     end
   end
 end

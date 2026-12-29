@@ -5,8 +5,6 @@ module Jade
         new(source_root: nil, cache_dir: nil, buffers: {}, registry: nil, published: [])
       end
 
-      # No manifest means no cache directory to share with the CLI, and
-      # every compile starts from nothing.
       def with_project(project, root)
         with(source_root: project&.source_root || root, cache_dir: project&.cache_path)
       end
