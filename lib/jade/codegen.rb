@@ -15,6 +15,7 @@ require 'jade/codegen/emitter'
 require 'jade/codegen/constructor_reference'
 require 'jade/codegen/variant_declaration'
 require 'jade/codegen/pattern/constructor'
+require 'jade/codegen/case_of'
 require 'jade/codegen/transforms/self_call'
 require 'jade/codegen/transforms/tail_call'
 require 'jade/codegen/transforms/fold_shape'
@@ -257,19 +258,8 @@ module Jade
           "end",
         ].join(Pretty.newline)
 
-      in AST::CaseOf(expression:, branches:)
-        branches
-          .map { generate(it, registry) }
-          .join("\n")
-          .then { "case #{generate(expression, registry)}\n#{it}\nend" }
-
-      in AST::CaseOfBranch(pattern:, body:)
-        pat  = generate(pattern, registry)
-        body = generate(body, registry)
-
-        Pretty.multiline?(body) \
-          ? "in #{pat} then\n#{Pretty.indent(body)}"
-          : "in #{pat} then #{body}"
+      in AST::CaseOf
+        CaseOf.generate(node, registry) { generate(it, registry) }
 
       in AST::Pattern::Literal(literal:)
         generate(literal, registry)
@@ -333,7 +323,7 @@ module Jade
 
       in AST::RecordAccess(target:, name:)
         if self_var_name && target.is_a?(AST::VariableReference) && target.name == self_var_name
-          name.name
+          "self.#{name.name}"
         else
           "#{generate(target, registry)}.#{name.name}"
         end

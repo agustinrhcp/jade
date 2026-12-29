@@ -92,15 +92,22 @@ end</textarea>
 
     def area(shape)
       case shape
-      in ::Shapes::Circle(r) then ((3.14159 * r) * r)
-      in ::Shapes::Rectangle(w, h) then (w * h)
+      when ::Shapes::Circle then
+        r = shape._1
+        ((3.14159 * r) * r)
+      when ::Shapes::Rectangle then
+        w = shape._1
+        h = shape._2
+        (w * h)
+      else ::Kernel.raise ::NoMatchingPatternError, shape.inspect
       end
     end
 
     def describe(shape)
       case shape
-      in ::Shapes::Circle(_) then "circle"
-      in ::Shapes::Rectangle(_, _) then "rectangle"
+      when ::Shapes::Circle then "circle"
+      when ::Shapes::Rectangle then "rectangle"
+      else ::Kernel.raise ::NoMatchingPatternError, shape.inspect
       end
     end
   end
@@ -148,8 +155,11 @@ end</textarea>
 
     def greet(name)
       case name
-      in ::Jade::Maybe::Just(known) then ("Hello, " + known)
-      in ::Jade::Maybe::Nothing then "Hello, stranger"
+      when ::Jade::Maybe::Just then
+        known = name._1
+        ("Hello, " + known)
+      when ::Jade::Maybe::Nothing then "Hello, stranger"
+      else ::Kernel.raise ::NoMatchingPatternError, name.inspect
       end
     end
 
