@@ -164,7 +164,7 @@ module Jade
         normalized(defined_types),
         normalized(constructors),
         implementations.keys.sort.map { [it, ModuleLoader::Normalize.apply(implementations[it])] },
-        implementation_targets(registry),
+        compiled_interface(value_names, registry),
       ]
     end
 
@@ -172,6 +172,34 @@ module Jade
       symbols
         .sort
         .map { |name, symbol| [name, ModuleLoader::Normalize.apply(symbol)] }
+    end
+
+    def compiled_interface(value_names, registry)
+      return [] if diagnostics.any_errors?
+
+      [implementation_targets(registry), value_names.map { inferred_constraints(it) }]
+    end
+
+    def inferred_constraints(value_name)
+      case defined_values[value_name]
+      in Symbol::Function => function
+        scheme = env.bindings[function.qualified_name]
+        type = env.substitution.apply(scheme.type)
+        positions = type.unbound_vars.map(&:id).uniq
+
+        scheme
+          .constraints
+          .map { env.substitution.apply(it) }
+          .map do |constraint|
+            case constraint.type
+            in Type::Var(id:) then [constraint.interface, positions.index(id)]
+            else [constraint.interface, constraint.type.to_s]
+            end
+          end
+
+      else
+        []
+      end
     end
 
     def implementation_targets(registry)
