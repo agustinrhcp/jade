@@ -8,6 +8,9 @@ module Jade
         try_sort_by_block(callee, args, dictionaries, registry)
           .then { return it if it }
 
+        Transforms::FoldIntoDict.try_for(callee, args, registry)
+          .then { return it if it }
+
         try_block_form(callee, args, registry)
           .then { return it if it }
 
@@ -23,7 +26,7 @@ module Jade
       # the lambda-to-block conversion per call.
       def try_block_form(callee, args, registry)
         return nil unless args.last in AST::Lambda(params: lambda_params, body: lambda_body)
-        return nil unless simple_lambda_params?(lambda_params)
+        return nil unless lambda_params.all? { simple_pattern?(it) }
         return nil unless resolve_callee_symbol(callee, registry) in Symbol::StdlibFunction(module_name:, name:)
 
         template = Inlines.block_for("#{module_name}.#{name}")
@@ -31,7 +34,7 @@ module Jade
 
         template.call(
           *args[0...-1].map { generate_node(it, registry) },
-          lambda_params.map { lambda_param_name(it) }.join(', '),
+          lambda_params.map { param_name(it) }.join(', '),
           generate_node(lambda_body, registry),
         )
       end
@@ -39,12 +42,12 @@ module Jade
       def try_sort_by_block(callee, args, dictionaries, registry)
         return nil unless resolve_callee_symbol(callee, registry) in Symbol::StdlibFunction(module_name: 'List', name: 'sort_by')
         return nil unless args.last in AST::Lambda(params: lambda_params, body: lambda_body)
-        return nil unless simple_lambda_params?(lambda_params)
+        return nil unless lambda_params.all? { simple_pattern?(it) }
         return nil unless dictionaries&.first.is_a?(Symbol::Implementation)
         return nil unless Inlines.native_compare?(dictionaries.first, registry)
 
         xs     = generate_node(args[0], registry)
-        params = lambda_params.map { lambda_param_name(it) }.join(', ')
+        params = lambda_params.map { param_name(it) }.join(', ')
         body   = generate_node(lambda_body, registry)
 
         "#{xs}.sort_by { |#{params}| #{body} }"
@@ -72,17 +75,6 @@ module Jade
         return nil unless registry.lookup(entry) in Symbol::StdlibFunction(module_name:, name:)
 
         Inlines.for("#{module_name}.#{name}")
-      end
-
-      def simple_lambda_params?(params)
-        params.all? { it.is_a?(AST::Pattern::Binding) || it.is_a?(AST::Pattern::Wildcard) }
-      end
-
-      def lambda_param_name(pattern)
-        case pattern
-        in AST::Pattern::Binding(name:) then Names.local(name)
-        in AST::Pattern::Wildcard then '_'
-        end
       end
     end
   end

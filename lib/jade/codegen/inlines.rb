@@ -28,7 +28,7 @@ module Jade
         # rendering problem — say so rather than print a plausible string.
         'Show.never_show' => ->(_)    { 'fail("Show.never_show: Never has no values")' },
         'Basics.identity'   => ->(a)    { a },
-        'Basics.always'     => ->(x)    { "->(_) { #{x} }" },
+        'Basics.always'     => ->(x)    { "#{x}.then { |x| ->(_) { x } }" },
         'Basics.int_add'    => ->(a, b) { "(#{a} + #{b})" },
         'Basics.int_sub'    => ->(a, b) { "(#{a} - #{b})" },
         'Basics.int_mul'    => ->(a, b) { "(#{a} * #{b})" },

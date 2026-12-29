@@ -50,6 +50,18 @@ module Jade
         end
       end
 
+      def param_name(pattern, index = 0)
+        case pattern
+        in AST::Pattern::Binding(name:) then Names.local(name)
+        in AST::Pattern::Wildcard then '_'
+        else param_synthetic_name(index)
+        end
+      end
+
+      def simple_pattern?(pattern)
+        pattern.is_a?(AST::Pattern::Binding) || pattern.is_a?(AST::Pattern::Wildcard)
+      end
+
       def param_synthetic_name(index)
         "__p#{index}__"
       end
