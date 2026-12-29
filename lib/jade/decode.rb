@@ -9,7 +9,7 @@ module Jade
     Multiple     = Data.define(:_1)
     Custom       = Data.define(:_1)
 
-    Decoder = Data.define(:desc)
+    Decoder = Struct.new(:desc)
 
     # Decoding returns the value itself, or one of these. Never escapes
     # this file: `Runner` turns it into the Result callers see.
@@ -313,25 +313,41 @@ module Jade
         end
       end
 
-      Succeed = Data.define(:value) do
+      Succeed = Struct.new(:value) do
         include Node
 
         def decode(_value) = value
       end
 
-      AndMap = Data.define(:wrapped, :value_d) do
+      AndMap = Data.define(:fn_d, :arg_ds) do
         include Node
 
+        def self.chain(wrapped, arg_d)
+          case wrapped
+          in AndMap(fn_d:, arg_ds:) then new(fn_d, [*arg_ds, arg_d])
+          else new(wrapped, [arg_d])
+          end
+        end
+
         def decode(value)
-          fn = wrapped.decode(value)
-          arg = value_d.decode(value)
+          fn = fn_d.decode(value)
+          args = arg_ds.map { it.decode(value) }
 
-          return fn.call(arg) if decoded?(fn) && decoded?(arg)
+          decoded?(fn) && args.all? { decoded?(it) } \
+            ? apply(fn, args)
+            : Failure.new(nest_errors([fn, *args].reject { decoded?(it) }.map(&:error)))
+        end
 
-          [fn, arg]
-            .reject { decoded?(it) }
-            .map(&:error)
-            .then { Failure.new(wrap_errors(it)) }
+        private
+
+        def apply(fn, args)
+          Runtime::Curried === fn \
+            ? fn.call(*args)
+            : args.reduce(fn) { |f, arg| f.call(arg) }
+        end
+
+        def nest_errors(errors)
+          errors.reduce { |nested, error| Multiple[[nested, error]] }
         end
       end
 

@@ -146,7 +146,7 @@ module Jade
         { wrapped: 'Decoder(a -> b)', decoder: 'Decoder(a)' },
         'Decoder(b)',
       ) { |wrapped, decoder|
-        Jade::Decode::Decoder[Jade::Decode::Desc::AndMap[wrapped.desc, decoder.desc]]
+        Jade::Decode::Decoder[Jade::Decode::Desc::AndMap.chain(wrapped.desc, decoder.desc)]
       }
 
       # `keys` and `decoders` are positionally paired; `ctor` takes one
@@ -170,7 +170,7 @@ module Jade
         'Decoder(b)',
       ) { |wrapped, key, field_decoder|
         Jade::Decode::Desc::Field[key, field_decoder.desc]
-          .then { Jade::Decode::Decoder[Jade::Decode::Desc::AndMap[wrapped.desc, it]] }
+          .then { Jade::Decode::Decoder[Jade::Decode::Desc::AndMap.chain(wrapped.desc, it)] }
       }
 
       function(
@@ -184,7 +184,7 @@ module Jade
         'Decoder(b)',
       ) { |wrapped, key, field_decoder, default|
         Jade::Decode::Desc::Optional[key, field_decoder.desc, default]
-          .then { Jade::Decode::Decoder[Jade::Decode::Desc::AndMap[wrapped.desc, it]] }
+          .then { Jade::Decode::Decoder[Jade::Decode::Desc::AndMap.chain(wrapped.desc, it)] }
       }
 
       function(

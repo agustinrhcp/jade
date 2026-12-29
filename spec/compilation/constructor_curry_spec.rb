@@ -97,6 +97,83 @@ end
       expect(Caret::Internal.from_caret(json)).to be_ok(have_attributes(a: 'x', b: true))
     end
 
+    context 'compiled' do
+      before do
+        test_compiler.require(<<~JADE)
+          module Steps exposing (curried, literal, repeated, swapped)
+
+          type Step = Step(Int, Int)
+
+
+          def curried -> (Int -> (Int -> Step))
+            ^Step
+          end
+
+
+          def swapped -> (Int -> (Int -> Step))
+            (a) -> {
+              (b) -> { Step(b, a) }
+            }
+          end
+
+
+          def repeated -> (Int -> (Int -> Step))
+            (a) -> {
+              (_) -> { Step(a, a) }
+            }
+          end
+
+
+          def literal -> (Int -> (Int -> Step))
+            (a) -> {
+              (b) -> { Step(a, 9) }
+            }
+          end
+        JADE
+      end
+
+      it 'takes every argument in one call' do
+        expect(test_compiler.generated_source('Steps'))
+          .to include('Jade::Runtime.curry(::Steps::Step, 2)').once
+        expect(Steps::Internal.curried.call(1, 2)).to look_like(:Step, 1, 2)
+        expect(Steps::Internal.curried.call(1).call(2)).to look_like(:Step, 1, 2)
+      end
+
+      it 'leaves lambdas that pass other arguments alone' do
+        expect(Steps::Internal.swapped.call(1).call(2)).to look_like(:Step, 2, 1)
+        expect(Steps::Internal.repeated.call(1).call(2)).to look_like(:Step, 1, 1)
+        expect(Steps::Internal.literal.call(1).call(2)).to look_like(:Step, 1, 9)
+      end
+    end
+
+    it 'works when a module named like the type exposes `method`' do
+      test_compiler.write(<<~JADE)
+        module CaretShop exposing (Order, make)
+
+        struct Order = {
+          id: Int,
+          name: String
+        }
+
+
+        def make -> Order
+          (^Order)(1)("a")
+        end
+      JADE
+      test_compiler.require(<<~JADE)
+        module CaretShop.Order exposing (method)
+
+        import CaretShop exposing (Order)
+
+
+        def method(o: Order) -> String
+          o.name
+        end
+      JADE
+
+      expect(CaretShop::Internal.make).to have_attributes(id: 1, name: 'a')
+    end
+
     it 'curries a variant constructor too' do
       test_compiler.require(<<~JADE)
         module CaretVariant exposing (run)
