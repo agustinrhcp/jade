@@ -105,6 +105,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was registered under the implementing module, so dispatching to it at run time
   called a method that does not exist, and naming a port crashed the compiler.
   A port whose type has a type variable is refused, with the lambda to write.
+- **Turning an implementation's function into a port recompiles its callers.**
+  With a warm cache they kept calling the method the port had replaced.
 - **Comparing two `Dict`s needs an `Eq` for the key and the value**, as comparing
   two lists does. A `Dict` of functions is now refused.
 - **A module can expose more than one port.** Only the last port of a `uses`

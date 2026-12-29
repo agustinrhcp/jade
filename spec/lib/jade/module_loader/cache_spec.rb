@@ -199,6 +199,58 @@ module Jade
       expect { compile }.to raise_error(CompilationError, /cannot be derived/)
     end
 
+    it "recompiles a caller when an implementation's function becomes a port" do
+      leaf_with = ->(put) { <<~JADE }
+        module Leaf exposing (Box(..), Saves, save)
+
+        #{put}
+
+
+        struct Box = { v: String }
+
+
+        interface Saves(a) with
+          save : a -> Task(String, String)
+        end
+
+
+        implements Saves(Box) with
+          save: put
+        end
+      JADE
+
+      write('leaf', leaf_with.(<<~JADE.chomp))
+        def put(b: Box) -> Task(String, String)
+          Task.succeed(b.v)
+        end
+      JADE
+      write('root', <<~JADE)
+        module Root exposing (m)
+
+        import Leaf exposing (Box(..))
+
+
+        def m -> Task(String, String)
+          Leaf.save(Box("a"))
+        end
+      JADE
+      compile
+      before = cache_mtimes
+
+      write('leaf', leaf_with.(<<~JADE.chomp))
+        uses Kv with
+          put : Box -> Task(String, String)
+        end
+      JADE
+      compile
+
+      cache_mtimes
+        .reject { |file, mtime| before[file] == mtime }
+        .keys
+        .map { File.basename(it) }
+        .then { expect(it).to contain_exactly('Leaf.entry', 'Root.entry') }
+    end
+
     it 'an entry compiled fresh and one restored from cache produce the same generated Ruby' do
       compile
       first = File.read(File.join(build, 'root.rb'))

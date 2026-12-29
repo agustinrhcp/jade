@@ -120,7 +120,7 @@ module Jade
 
     def compile_fresh(entry, registry, cache_dir, key, dep_digests, tolerant)
       compile_one(entry, registry, tolerant:)
-        .then { [it, it.interface_digest(dep_digests)] }
+        .then { [it, it.interface_digest(registry.update_module(it), dep_digests)] }
         .tap do |(compiled, digest)|
           Cache.write(cache_dir, entry.name, compiled, key, digest) if cache_dir
         end
