@@ -341,7 +341,7 @@ module Jade
         JADE
       end
 
-      it { is_expected.to eql "case 1\nin 1 then 1\nin _ then 2\nend" }
+      it { is_expected.to eql "case 1\nwhen 1 then 1\nelse 2\nend" }
 
       context 'with variable binding branches' do
         let(:text) do
@@ -383,6 +383,161 @@ module Jade
         end
 
         it { is_expected.to include 'in { name: "Pepe" } then true' }
+      end
+    end
+
+    describe 'a match in a function' do
+      let(:text) do
+        <<~JADE
+          module Matches exposing (Box, Shape(..), Tag(..), area, band, boxed, corner, first, flag, full, label, nested, sized)
+
+          type Shape
+            = Circle(Int)
+            | Rectangle(Int, Int)
+            | Empty
+
+
+          type Tag
+            = Named({ name: String, size: Int })
+            | Plain
+
+
+          struct Box = { size: Maybe(Int) }
+
+
+          def box(n: Int) -> Box
+            Box(Just(n))
+          end
+
+
+          def boxed(n: Int) -> Int
+            case box(n).size
+            in Just(made) then made
+            in Nothing then 0
+            end
+          end
+
+
+          def sized(b: Box) -> Int
+            case b.size
+            in Just(held) then held
+            in Nothing then 0
+            end
+          end
+
+
+          def full(shape: Shape) -> Bool
+            case area(shape)
+            in ..0 then False
+            in 1.. then True
+            end
+          end
+
+
+          def area(shape: Shape) -> Int
+            case shape
+            in Circle(r) then r
+            in Rectangle(w, _) then w
+            in Empty then 0
+            end
+          end
+
+
+          def band(age: Int) -> String
+            case age
+            in ..-1 then "unborn"
+            in 0..17 then "child"
+            in 18.. then "adult"
+            end
+          end
+
+
+          def corner(shape: Shape) -> Int
+            case shape
+            in Circle(0) then 0
+            else 1
+            end
+          end
+
+
+          def first(xs: List(Int)) -> Int
+            case xs
+            in [x | _] then x
+            in [] then 0
+            end
+          end
+
+
+          def flag(n: Int) -> Int
+            case n
+            in 0 then 1
+            in other then other
+            end
+          end
+
+
+          def label(tag: Tag) -> String
+            case tag
+            in Named({ name: n }) then n
+            in Plain then "plain"
+            end
+          end
+
+
+          def nested(shape: Shape) -> Int
+            case area(shape)
+            in 0 then 0
+            in n then n
+            end
+          end
+
+        JADE
+      end
+
+      it 'tests the constructor and reads its fields' do
+        is_expected.to include Codegen::Pretty.indent(<<~RUBY, 3)
+          case shape
+          when ::Matches::Circle then
+            r = shape._1
+            r
+          when ::Matches::Rectangle then
+            w = shape._1
+            w
+          when ::Matches::Empty then 0
+          else ::Kernel.raise ::NoMatchingPatternError, shape.inspect
+          end
+        RUBY
+      end
+
+      it 'tests ranges' do
+        is_expected.to include %(when ..-1 then "unborn"\n)
+        is_expected.to include %(when 18.. then "adult"\n)
+      end
+
+      it 'reads the fields of a keyed variant by name' do
+        is_expected.to include "n = tag.name\n"
+      end
+
+      it 'binds the whole value in the last branch' do
+        is_expected.to include Codegen::Pretty.indent("else\n  other = n\n  other\nend", 3)
+      end
+
+      it 'keeps case/in for a pattern inside a pattern' do
+        is_expected.to include 'in ::Matches::Circle(0) then 0'
+      end
+
+      it 'keeps case/in for a list pattern' do
+        is_expected.to include 'in [x, *] then x'
+      end
+
+      it 'tests a field of a variable' do
+        is_expected.to include 'held = b.size._1'
+      end
+
+      it 'keeps case/in for a call it would have to repeat' do
+        is_expected.to include 'in n then n'
+        is_expected.to include 'in ::Jade::Maybe::Just(made) then made'
+        is_expected.to include 'in ..0 then false'
       end
     end
 
@@ -730,7 +885,7 @@ module Jade
           end
 
           it 'emits a `==` method with operator-dispatched body' do
-            is_expected.to include("class ::__Test__::Person\n  def ==(other)\n    (id == other.id)\n  end\nend")
+            is_expected.to include("class ::__Test__::Person\n  def ==(other)\n    (self.id == other.id)\n  end\nend")
           end
 
           it 'emits register_impl alongside the method' do

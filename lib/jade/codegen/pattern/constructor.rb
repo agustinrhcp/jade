@@ -7,13 +7,29 @@ module Jade
 
         def generate(node, registry)
           node => AST::Pattern::Constructor(symbol:, patterns:)
-          constructor = registry.lookup(symbol)
-          qualified = rooted(constructor.qualified_name)
+          qualified = class_name(node, registry)
 
-          if keyed_variant?(constructor)
+          if keyed_variant?(registry.lookup(symbol))
             generate_keyed(qualified, patterns.first, registry)
           else
             generate_positional(qualified, patterns, registry)
+          end
+        end
+
+        def class_name(node, registry)
+          rooted(registry.lookup(node.symbol).qualified_name)
+        end
+
+        def readers(node, registry)
+          case [keyed_variant?(registry.lookup(node.symbol)), node.patterns]
+          in [true, [AST::Pattern::Record(fields:)]]
+            fields.map { [".#{it.name}", it.pattern] }
+
+          in [true, [whole]]
+            [["", whole]]
+
+          in [false, patterns]
+            patterns.map.with_index(1) { |inner, i| ["._#{i}", inner] }
           end
         end
 

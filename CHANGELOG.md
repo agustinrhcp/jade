@@ -6,8 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **A `case` over literals, ranges or variants compiles to Ruby's `case/when`.**
+  It was always `case/in`, which Ruby runs several times slower. Nested,
+  list and record patterns still compile to `case/in`. So does a `case` on
+  anything but a variable or a field, unless its last branch catches
+  everything and no branch names a value.
+
 ### Fixed
 
+- **A binding no longer hides a field with the same name in an operator's
+  `implements`.** In `(==): (a, b) -> { ... }`, a branch that bound `size`
+  made `a.size` read the binding.
 - **A module can expose more than one port.** Only the last port of a `uses`
   block was declared in time to be exposed, so exposing any other was refused
   with "I cannot find its definition".

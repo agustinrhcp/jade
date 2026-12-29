@@ -89,29 +89,14 @@ module Jade
               "end",
             ].join("\n")
 
-          in AST::CaseOf(expression:, branches:)
-            subject = generate_node(expression, registry)
-            branches
-              .map { emit_tail_branch(it, registry, sig, params) }
-              .join("\n")
-              .then { "case #{subject}\n#{it}\nend" }
+          in AST::CaseOf
+            CaseOf.generate(node, registry) { emit_tail(it, registry, sig, params) }
 
           in AST::Grouping(expression:)
             emit_tail(expression, registry, sig, params)
 
           else
             "break #{generate_node(node, registry)}"
-          end
-        end
-
-        def emit_tail_branch(branch, registry, sig, params)
-          pat = generate_node(branch.pattern, registry)
-          body = emit_tail(branch.body, registry, sig, params)
-
-          if Pretty.multiline?(body)
-            "in #{pat} then\n#{Pretty.indent(body)}"
-          else
-            "in #{pat} then #{body}"
           end
         end
       end
