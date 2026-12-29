@@ -86,6 +86,51 @@ A tag is a claim by whoever declared the port. Nothing verifies that the Ruby
 behind `now_raw as time` doesn't also write files; trusting a tag is trusting
 the gem that shipped it, the same trust you extended by bundling it.
 
+## Saying what a function uses
+
+A signature may list the effects its function reaches:
+
+```jade
+def load_refs(book_id: Uuid) -> Task(Refs, AppError)
+  uses Sql.read, Sql.write
+
+  ...
+end
+```
+
+The line is optional, and the compiler works the effects out either way. When
+the line is there it has to match: an effect it leaves out is a compile error,
+and so is one it lists that the function never reaches. The error shows how the
+function gets there:
+
+```
+`load_refs` reaches `Sql.write`, but its `uses` does not list it
+  = note: it gets there through Envelope.insert -> JadeSql::Runtime.port_execute
+```
+
+`uses ()` says there are none. It can also go on the module line, where it
+covers every function and implementation in the file. The module line only takes
+`uses ()`, never a list:
+
+```jade
+module Domain.Ledger.Decide exposing (decide) uses ()
+```
+
+No line means nobody wrote it down, not that there are no effects.
+
+- Names are the tags above, always qualified. An untagged port goes by its Ruby
+  name, `KeyValue.members`.
+- Naming a function counts as reaching what it reaches, so passing a callback
+  charges the function that passes it.
+- `Task.run` hides nothing: the port behind it is still reached.
+- A call through an interface is charged for the implementation it uses, and so
+  is `a < b` or `List.sort(xs)`, which run your `compare`.
+- A generic function leaves that choice to its caller, and the caller is charged.
+  `uses ()` on one says it adds no effects of its own.
+- When the choice is hidden, the call is charged for more than it runs. A
+  function that takes an implementation counts all of its functions, and
+  comparing a list of a type variable counts every `==` in sight.
+
 ## What crosses the boundary
 
 A port is the same boundary as a Jade function called from Ruby, pointed the

@@ -176,6 +176,77 @@ module Jade
       its(:expression) { is_expected.to be_a(AST::VariableReference) }
     end
 
+    context 'a function declaration with a uses line' do
+      include_context "single expression body"
+
+      let(:text) do
+        <<~JADE
+          def load(id: Int) -> Task(Int, String)
+            #{uses}
+            (a, b) = pair(id)
+            a
+          end
+        JADE
+      end
+
+      let(:names) { subject.uses.names.map { [it.path, it.name] } }
+
+      context 'listing effects' do
+        let(:uses) { 'uses Sql.read, Infra.Mail.send, JadeSql::Runtime.port_raw' }
+
+        it 'reads each name, and a port by its Ruby module' do
+          expect(names).to eql [
+            [%w[Sql], 'read'],
+            [%w[Infra Mail], 'send'],
+            [%w[JadeSql::Runtime], 'port_raw'],
+          ]
+        end
+
+        it 'leaves the body alone' do
+          expect(subject.body.expressions).to have(2).items
+        end
+      end
+
+      context 'saying none' do
+        let(:uses) { 'uses ()' }
+
+        it('has no names') { expect(names).to be_empty }
+      end
+
+      context 'left out' do
+        let(:uses) { '' }
+
+        its(:uses) { is_expected.to be_nil }
+      end
+
+      context 'with nothing after it' do
+        let(:text) { "def f -> Int\n  uses\n  1\nend\n" }
+
+        it 'asks for `()` to mean none' do
+          parse => Err(error)
+
+          expect(error.message).to include '`()` for none'
+        end
+      end
+    end
+
+    context 'a module line' do
+      let(:text) { "module M exposing (f)#{uses}\n\nuses Kv with\n  put : Int -> Task(Int, Never)\nend\n" }
+
+      context 'that says uses ()' do
+        let(:uses) { ' uses ()' }
+
+        it('has no effects') { expect(subject.uses.names).to be_empty }
+      end
+
+      context 'followed by a uses block' do
+        let(:uses) { '' }
+
+        its(:uses) { is_expected.to be_nil }
+        it('keeps the block') { expect(subject.body.expressions).to match [AST::InteropImportDeclaration] }
+      end
+    end
+
     context 'a function declaration' do
       include_context "single expression body"
 

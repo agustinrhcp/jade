@@ -22,10 +22,10 @@ module Jade
     define(:ConstructorReference, :name)
     define(:CurriedConstructor, :name)
 
-    define(:Module, :name, :exposing, :body)
+    define(:Module, :name, :exposing, :uses, :body)
     define(:Body, :expressions)
 
-    define(:FunctionDeclaration, :name, :params, :return_type, :body)
+    define(:FunctionDeclaration, :name, :params, :return_type, :uses, :body)
     define(:FunctionDeclarationParam, :name, :type)
     define(:TypeDeclaration, :name, :type_params, :variants)
     define(:VariantDeclaration, :name, :args)
@@ -73,6 +73,7 @@ module Jade
     define(:InteropModule, :name)
     define(:InteropFunction, :name, :type, :tags)
     define(:CapabilityName, :path, :name)
+    define(:Uses, :names)
 
     define(:Implementation, :interface, :applied_type, :extends, :functions)
     define(:ImplementationFunction, :name, :fn)
@@ -185,12 +186,13 @@ module Jade
 
     def function_declaration
       ->(tokens) do
-        tokens => [def_token, name, params_list, return_type, body, end_token]
+        tokens => [def_token, name, params_list, return_type, uses, body, end_token]
 
         FunctionDeclaration.new(
           name: name.value,
           params: params_list.items,
           return_type:,
+          uses:,
           body:,
           trailing_comma: params_list.trailing_comma,
           range: def_token.range.begin...end_token.range.end,
@@ -363,10 +365,11 @@ module Jade
     end
 
     def module_
-      ->((module_parts, exposing, body)) do
+      ->((module_parts, exposing, uses, body)) do
         Module[
           module_parts.map(&:value).join('.'),
           exposing,
+          uses,
           body,
           module_parts.first.range.begin...module_end(module_parts, body),
         ]
@@ -701,6 +704,28 @@ module Jade
           name.value,
           (path.first || name).range.begin...name.range.end,
         ]
+      end
+    end
+
+    def effect_name
+      ->((path, name)) do
+        CapabilityName[
+          path.map(&:name),
+          name.value,
+          path.first.range.begin...name.range.end,
+        ]
+      end
+    end
+
+    def uses
+      ->((uses_token, names)) do
+        Uses[names, uses_token.range.begin...names.last.range.end]
+      end
+    end
+
+    def uses_nothing
+      ->((uses_token, rparen)) do
+        Uses[[], uses_token.range.begin...rparen.range.end]
       end
     end
 
