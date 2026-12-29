@@ -34,6 +34,7 @@ module Jade
         in AST::ImportDeclaration            then ImportDeclaration
         in AST::InteropImportDeclaration     then InteropImportDeclaration
         in AST::InteropFunction              then InteropFunction
+        in AST::CapabilityName               then CapabilityName
         in AST::InterfaceDeclaration         then InterfaceDeclaration
         in AST::InterfaceFunctionDecl        then InterfaceFunctionDecl
         in AST::Assign                       then Assign
