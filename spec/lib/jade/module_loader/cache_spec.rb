@@ -110,6 +110,95 @@ module Jade
         .to contain_exactly('Leaf.entry', 'Root.entry')
     end
 
+    it 'a type changed two imports away recompiles a module that derives over it' do
+      point = <<~JADE
+        module Point exposing (Point(..))
+
+        struct Point = {
+          x: Int
+        }
+      JADE
+      leaf = <<~JADE
+        module Leaf exposing (make)
+
+        import Point exposing (Point(..))
+
+
+        def make(n: Int) -> Point
+          Point(x: n)
+        end
+      JADE
+
+      write('point', point)
+      write('leaf', leaf)
+      write_comparing_root
+      compile
+
+      write('point', point.sub('x: Int', 'x: Int -> Int'))
+      write('leaf', leaf.sub('x: n', 'x: (m) -> { m + n }'))
+
+      expect { compile }.to raise_error(CompilationError, /cannot be derived/)
+    end
+
+    def write_comparing_root
+      write('root', <<~JADE)
+        module Root exposing (same)
+
+        import Leaf
+
+
+        def same(n: Int) -> Bool
+          Leaf.make(n) == Leaf.make(n)
+        end
+      JADE
+    end
+
+    it 'a private type changed in an import recompiles a module that derives over it' do
+      leaf = <<~JADE
+        module Leaf exposing (make)
+
+        struct Point = {
+          x: Int
+        }
+
+
+        def make(n: Int) -> Point
+          Point(x: n)
+        end
+      JADE
+
+      write('leaf', leaf)
+      write_comparing_root
+      compile
+
+      write('leaf', leaf.sub('x: Int', 'x: Int -> Int').sub('x: n', 'x: (m) -> { m + n }'))
+
+      expect { compile }.to raise_error(CompilationError, /cannot be derived/)
+    end
+
+    it 'an opaque union changed in an import recompiles a module that derives over it' do
+      leaf = <<~JADE
+        module Leaf exposing (Shape, make)
+
+        type Shape
+          = Circle(Int)
+          | Dot
+
+
+        def make(n: Int) -> Shape
+          Circle(n)
+        end
+      JADE
+
+      write('leaf', leaf)
+      write_comparing_root
+      compile
+
+      write('leaf', leaf.sub('Circle(Int)', 'Circle(Int -> Int)').sub('Circle(n)', 'Circle((m) -> { m + n })'))
+
+      expect { compile }.to raise_error(CompilationError, /cannot be derived/)
+    end
+
     it 'an entry compiled fresh and one restored from cache produce the same generated Ruby' do
       compile
       first = File.read(File.join(build, 'root.rb'))

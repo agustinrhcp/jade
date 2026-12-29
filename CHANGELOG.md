@@ -39,6 +39,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The compile cache notices a type that changed behind an import.** A module
+  that derives `==` over a type its import does not expose, or one two imports
+  away, kept its old compiled code, and `jade check` passed code it should have
+  refused.
+
 - **A binding no longer hides a field with the same name in an operator's
   `implements`.** In `(==): (a, b) -> { ... }`, a branch that bound `size`
   made `a.size` read the binding.

@@ -122,8 +122,8 @@ module Jade
 
     # Source spans are stripped so unrelated edits (e.g. whitespace) shifting
     # one definition's span don't bust caches for consumers of others.
-    def interface_digest
-      Digest::SHA256.hexdigest(Marshal.dump(interface_snapshot))
+    def interface_digest(dep_digests)
+      Digest::SHA256.hexdigest(Marshal.dump([interface_snapshot, dep_digests.sort]))
     end
 
     private
@@ -153,14 +153,23 @@ module Jade
     def interface_snapshot
       value_names = exposes.filter_map { it.is_a?(Symbol::ValueRef) ? it.name : nil }.sort
       type_names  = exposes.filter_map { it.is_a?(Symbol::TypeRef)  ? it.name : nil }.sort
+      constructors = defined_values
+        .select { |_, value| value.is_a?(Symbol::Variant) || value.is_a?(Symbol::Constructor) }
 
       [
         value_names,
         type_names,
         value_names.map { ModuleLoader::Normalize.apply(defined_values[it]) },
-        type_names .map { ModuleLoader::Normalize.apply(defined_types[it])  },
+        normalized(defined_types),
+        normalized(constructors),
         implementations.keys.sort.map { [it, ModuleLoader::Normalize.apply(implementations[it])] },
       ]
+    end
+
+    def normalized(symbols)
+      symbols
+        .sort
+        .map { |name, symbol| [name, ModuleLoader::Normalize.apply(symbol)] }
     end
 
     def add_implementation(symbol)
