@@ -34,7 +34,7 @@ module Jade
           return true if self_call?(node, sig, registry)
           return false if node.is_a?(AST::Lambda)
 
-          child_descendants(node)
+          child_nodes(node)
             .any? { contains_self_call?(it, sig, registry) }
         end
 
@@ -43,7 +43,7 @@ module Jade
         def contains_self_call_anywhere?(node, sig, registry)
           return true if self_call?(node, sig, registry)
 
-          child_descendants(node)
+          child_nodes(node)
             .any? { contains_self_call_anywhere?(it, sig, registry) }
         end
 
@@ -54,24 +54,24 @@ module Jade
             .values
         end
 
-        private
-
-        def resolve(symbol, registry)
-          case symbol
-          in Symbol::ValueRef => ref then registry.lookup(ref)
-          in s then s
-          end
-        end
-
         # Flat list of direct AST::Node descendants, dipping into array
         # fields (e.g. FunctionCall#args) but skipping scalars.
-        def child_descendants(node)
+        def child_nodes(node)
           child_values(node).flat_map do |v|
             case v
             when Array then v.grep(AST::Node)
             when AST::Node then [v]
             else []
             end
+          end
+        end
+
+        private
+
+        def resolve(symbol, registry)
+          case symbol
+          in Symbol::ValueRef => ref then registry.lookup(ref)
+          in s then s
           end
         end
       end

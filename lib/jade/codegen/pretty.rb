@@ -21,6 +21,12 @@ module Jade
         multiline?(body) ? block("->(#{params}) {", body, "}") : "->(#{params}) { #{body} }"
       end
 
+      def brace_block(call, params, body)
+        multiline?(body) \
+          ? block("#{call} { |#{params}|", body, "}")
+          : "#{call} { |#{params}| #{body} }"
+      end
+
       def hash(pairs)
         pairs
           .map { |k, v| "#{k.inspect} => #{v}" }

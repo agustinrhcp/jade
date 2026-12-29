@@ -13,6 +13,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   list and record patterns still compile to `case/in`. So does a `case` on
   anything but a variable or a field, unless its last branch catches
   everything and no branch names a value.
+- **Building a `Dict` in a `List.fold` no longer copies it for every element.**
+  When the fold is given a lambda that returns its `Dict` through
+  `Dict.insert` or `Dict.remove`, it fills one `Dict` in place. Any other use
+  of the `Dict`, such as reading it inside another function, still copies.
 
 ### Fixed
 

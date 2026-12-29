@@ -19,6 +19,7 @@ require 'jade/codegen/case_of'
 require 'jade/codegen/transforms/self_call'
 require 'jade/codegen/transforms/tail_call'
 require 'jade/codegen/transforms/fold_shape'
+require 'jade/codegen/transforms/fold_into_dict'
 require 'jade/codegen/function_declaration'
 require 'jade/codegen/function_call'
 require 'jade/codegen/implementation'
@@ -335,19 +336,6 @@ module Jade
     end
 
     private
-
-    def param_name(pattern, index = 0)
-      case pattern
-      in AST::Pattern::Binding(name:) then Names.local(name)
-      in AST::Pattern::Wildcard then '_'
-      else
-         param_synthetic_name(index)
-      end
-    end
-
-    def simple_pattern?(pattern)
-      pattern.is_a?(AST::Pattern::Binding) || pattern.is_a?(AST::Pattern::Wildcard)
-    end
 
     def relative_require(import_path, current_depth)
       "#{'../' * current_depth}#{import_path}"
