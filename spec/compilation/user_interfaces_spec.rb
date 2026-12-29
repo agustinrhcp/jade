@@ -327,6 +327,38 @@ module Jade
       end
     end
 
+    context 'bare reference to a port with a type variable' do
+      let(:source) do
+        <<~JADE
+          module BareGenericPort exposing (run)
+
+          uses Jade::ShoutPort with
+            keep : a -> Task(a, Never)
+          end
+
+
+          interface Loud(a) with
+            loud : a -> Task(a, Never)
+          end
+
+
+          implements Loud(String) with
+            loud: keep
+          end
+
+
+          def run(s: String) -> Task(String, Never)
+            loud(s)
+          end
+        JADE
+      end
+
+      it 'is refused, as there is no call to take its dictionaries from' do
+        expect { test_compiler.require(source) }
+          .to raise_error(CompilationError, /`loud` cannot be the port `keep` itself/)
+      end
+    end
+
     context 'bare reference to a port' do
       module ShoutPort
         extend Jade::Port

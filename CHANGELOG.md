@@ -104,6 +104,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`implements` can name an imported function or a port.** An imported function
   was registered under the implementing module, so dispatching to it at run time
   called a method that does not exist, and naming a port crashed the compiler.
+  A port whose type has a type variable is refused, with the lambda to write.
 - **A module can expose more than one port.** Only the last port of a `uses`
   block was declared in time to be exposed, so exposing any other was refused
   with "I cannot find its definition".
