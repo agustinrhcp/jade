@@ -10,54 +10,46 @@ module Jade
       def from_missing_name(missing, entry, registry)
         ImportCandidates
           .from_missing_name(missing, entry, registry)
-          .filter_map { suggest(it, entry) }
+          .map { suggest(it, entry) }
       end
 
       private
 
       def suggest(import, entry)
-        declaration = entry
-          .import_declarations
-          .find { it.module_name == import.module_name }
-
-        case [declaration, import]
-        in [nil, _]
+        case import
+        in ImportCandidates::NewImport
           insert(import, entry)
 
-        in [_, { item: String => item }]
-          widen(declaration, item)
+        in ImportCandidates::AddedItem
+          widen(import, declaration(import, entry))
 
-        in [{ as: nil }, { as: String => as }] unless full_name_used?(entry, import.module_name)
-          Suggestion[
-            "add as #{as} to import #{import.module_name}",
-            declaration.range.end,
-            " as #{as}",
-          ]
-
-        in [_, _]
-          nil
+        in ImportCandidates::AddedAlias(as:)
+          Suggestion[import.to_s, declaration(import, entry).range.end, " as #{as}"]
         end
       end
 
-      def full_name_used?(entry, module_name)
+      def declaration(import, entry)
         entry
           .import_declarations
-          .last
-          .then { entry.source.text.byteslice(it.range.end..) }
-          .include?("#{module_name}.")
+          .find { it.module_name == import.module_name }
       end
 
-      def widen(declaration, item)
-        title = "add #{item} to import #{declaration.module_name}"
-
+      def widen(import, declaration)
         case declaration.exposing
         in AST::ExposeNone
-          Suggestion[title, (declaration.as || declaration).range.end, " exposing (#{item})"]
+          Suggestion[
+            import.to_s,
+            (declaration.as || declaration).range.end,
+            " exposing (#{import.item})",
+          ]
 
         in AST::ExposeList(items:)
-          case items.find { it.name == item.delete_suffix('(..)') }
-          in nil then Suggestion[title, items.first.range.begin, "#{item}, "]
-          in AST::ExposeType(range:) then Suggestion[title, range.end, '(..)']
+          case items.find { it.name == import.item.delete_suffix('(..)') }
+          in nil
+            Suggestion[import.to_s, items.first.range.begin, "#{import.item}, "]
+
+          in AST::ExposeType(range:)
+            Suggestion[import.to_s, range.end, '(..)']
           end
         end
       end

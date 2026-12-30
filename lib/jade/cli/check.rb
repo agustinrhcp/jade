@@ -1,5 +1,6 @@
 require 'jade'
 require 'jade/module_loader'
+require 'jade/import_candidates'
 require 'jade/diagnostics/renderer'
 
 module Jade
@@ -19,8 +20,15 @@ module Jade
       def diagnose(project, files)
         entries(project, files)
           .then { compile_each(project, it) }
-          .last
-          .uniq { |d| [d.primary.source&.uri, d.message, d.primary.span] }
+          .then { |(registry, items)| with_help(unique(items), registry) }
+      end
+
+      def unique(items)
+        items.uniq { |d| [d.primary.source&.uri, d.message, d.primary.span] }
+      end
+
+      def with_help(items, registry)
+        items.map { ImportCandidates.add_help(it, registry) }
       end
 
       def compile_each(project, entries)
