@@ -76,10 +76,16 @@ module Jade
           def specializable_struct(type, registry, seen)
             struct = lookup_struct(type, registry) or return nil
             return nil if seen.include?(struct.qualified_name)
+            return nil if hand_written_codec?(struct, registry)
 
             struct.record_type.fields.values
               .all? { Specialized.specializable_field?(it, registry, seen + [struct.qualified_name]) }
               .then { it ? struct : nil }
+          end
+
+          def hand_written_codec?(struct, registry)
+            [DECODABLE, ENCODABLE]
+              .any? { registry.implementations.key?([it, struct.qualified_name]) }
           end
 
           def lookup_struct(type, registry)
