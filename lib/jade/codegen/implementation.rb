@@ -106,16 +106,10 @@ module Jade
       end
 
       def generate_defs(node, registry)
-        node => AST::Implementation(interface:, applied_type:, functions:, symbol:)
-
-        type_name =
-          case applied_type.constructor
-          in AST::TypeName(type:) then type
-          in AST::QualifiedTypeName(path:) then path.last
-          end
+        node => AST::Implementation(functions:, symbol:)
 
         functions
-          .filter_map { generate_function(it, registry, interface, type_name, symbol) }
+          .filter_map { generate_function(it, registry, symbol) }
           .join(Pretty.newline(2))
       end
 
@@ -176,12 +170,12 @@ module Jade
         end
       end
 
-      def generate_function(impl_fn, registry, interface, type_name, impl_sym)
+      def generate_function(impl_fn, registry, impl_sym)
         impl_fn => AST::ImplementationFunction(name: fn_name, fn:)
 
         case fn
         in AST::Lambda(params:, body:)
-          synth = impl_synthetic_name(interface, type_name, fn_name)
+          synth = impl_synthetic_name(impl_sym.interface, impl_sym.type, fn_name)
 
           dicts, body_code = requirement_markers(body, impl_sym, fn_name, registry)
             .then { with_dict_params(it) { generate_node(body, registry) } }

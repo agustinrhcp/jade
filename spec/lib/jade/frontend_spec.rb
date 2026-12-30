@@ -2497,7 +2497,7 @@ module Jade
 
       it 'registers a stub function for the lambda' do
         expect(registry.get('__Test__').defined_values.keys).to include(
-          match(/__impl_Eq_Pepe/)
+          match(/__impl_Eq____Test____Pepe/)
         )
       end
 
