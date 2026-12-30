@@ -23,6 +23,7 @@ module Jade
         when 'textDocument/prepareRename' then on_prepare_rename(state, message)
         when 'textDocument/rename' then on_rename(state, message)
         when 'textDocument/inlayHint' then on_inlay_hint(state, message)
+        when 'textDocument/codeAction' then on_code_action(state, message)
         when 'textDocument/formatting' then on_formatting(state, message)
         when 'textDocument/onTypeFormatting' then on_type_formatting(state, message)
         else on_unknown(state, message)
@@ -59,6 +60,7 @@ module Jade
             completionProvider: { resolveProvider: false },
             renameProvider: { prepareProvider: true },
             inlayHintProvider: true,
+            codeActionProvider: { codeActionKinds: ['quickfix'] },
             documentFormattingProvider: true,
             documentOnTypeFormattingProvider: {
               firstTriggerCharacter: "\n",
@@ -162,6 +164,12 @@ module Jade
         ).then { [state, [respond(message['id'], it)]] }
       end
 
+      def on_code_action(state, message)
+        params = message['params']
+        code_actions_for(state, params['textDocument']['uri'], params['range'])
+          .then { [state, [respond(message['id'], it)]] }
+      end
+
       def on_formatting(state, message)
         uri = message.dig('params', 'textDocument', 'uri')
         edits = formatting_edits_for(state, uri)
@@ -207,6 +215,29 @@ module Jade
         )
 
         Converters.inlay_hints_for(entry, start_offset..end_offset)
+      end
+
+      def code_actions_for(state, uri, lsp_range)
+        return [] unless state.registry
+
+        rel = Converters.relative_path(uri, state.source_root)
+        entry = state.registry.memory.compiled_entries.find { it.source.uri == rel }
+        return [] unless (entry&.ast in AST::Module) && entry.source.text == state.buffers[uri]
+
+        [lsp_range['start'], lsp_range['end']]
+          .map { Converters.position_to_offset(entry.source, it['line'], it['character']) }
+          .then { |(first, last)| missing_names_in(entry, first..last) }
+          .flat_map { ImportSuggestions.from_missing_name(it, entry, state.registry) }
+          .uniq
+          .map { Converters.code_action(it, entry.source, uri) }
+      end
+
+      def missing_names_in(entry, range)
+        entry
+          .diagnostics
+          .items
+          .select { it.primary.span.begin <= range.end && range.begin <= it.primary.span.end }
+          .filter_map(&:missing_name)
       end
 
       def prepare_rename_for(state, uri, position)
