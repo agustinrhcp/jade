@@ -75,13 +75,23 @@ module Jade
     def blocked(entry, dependency)
       Diagnostics::List
         .empty
-        .add(
-          Diagnostics::Diagnostic.error(
-            "Not checked: #{dependency} failed to compile",
-            primary: nil,
-          ),
+        .error(
+          "Not checked: #{dependency} failed to compile",
+          source: entry.source,
+          span: find_import(entry.ast, dependency).range,
         )
         .then { entry.with(diagnostics: it) }
+    end
+
+    def find_import(ast, module_name)
+      case ast
+      in AST::Module(body:)
+        find_import(body, module_name)
+
+      in AST::Body(expressions:)
+        expressions
+          .find { it in AST::ImportDeclaration(module_name: ^module_name) }
+      end
     end
 
     def compile_with_cache(entry, registry, digests, cache_dir, tolerant)

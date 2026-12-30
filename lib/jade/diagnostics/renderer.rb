@@ -20,7 +20,7 @@ module Jade::Diagnostics
     def render(diagnostic)
       [
         header(diagnostic),
-        diagnostic.primary&.then { primary_block(it, diagnostic.severity) },
+        primary_block(diagnostic.primary, diagnostic.severity),
         *diagnostic
           .secondary
           .map { span_block(_1, severity: :secondary) },

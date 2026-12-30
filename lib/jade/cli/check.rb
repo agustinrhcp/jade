@@ -19,7 +19,7 @@ module Jade
       def diagnose(project, files)
         entries(project, files)
           .flat_map { compile(project, it) }
-          .uniq { |d| [d.primary&.source&.uri, d.message, d.primary&.span] }
+          .uniq { |d| [d.primary.source&.uri, d.message, d.primary.span] }
       end
 
       def entries(project, files)

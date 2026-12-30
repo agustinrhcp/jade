@@ -195,7 +195,7 @@ module Jade
 
       def diagnostic_to_lsp(diagnostic)
         {
-          range: diagnostic.primary.then { span_to_range(it.source, it.span) },
+          range: diagnostic.primary.then { span_to_range(it.source, it.span || (0...0)) },
           severity: SEVERITY.fetch(diagnostic.severity, 3),
           source: 'jade',
           message: diagnostic_message(diagnostic),
