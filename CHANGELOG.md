@@ -37,8 +37,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Ignoring a `Task` or a `Result` is a compile error.** `save(n)` on a line of
   its own, with something after it, compiled and never ran, and an `Err` in a
-  `Result` was lost the same way. Where the function returns one itself, bind
-  it with `_ <- save(n)`; `_ = save(n)` leaves it out on purpose.
+  `Result` was lost the same way. Return it, or
+  bind it with `_ <- save(n)`. `_ = save(n)` is refused too.
 - **A `case` over literals, ranges or variants compiles to Ruby's `case/when`.**
   It was always `case/in`, which Ruby runs several times slower. Nested,
   list and record patterns still compile to `case/in`. So does a `case` on

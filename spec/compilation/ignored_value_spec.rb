@@ -85,8 +85,12 @@ module Jade
       BODY
     end
 
-    it 'accepts one the author throws away with `_ =`' do
-      expect(errors("_ = save(n)\n_ = check(n)\nn")).to be_empty
+    it 'refuses one thrown away with `_ =`' do
+      expect(errors("_ = save(n)\n_ = check(n)\nn")).to eq [ignored_task, ignored_result]
+    end
+
+    it 'accepts a plain value thrown away with `_ =`' do
+      expect(errors("_ = n + 1\nn")).to be_empty
     end
 
     it 'accepts one that is bound with `_ <-`' do

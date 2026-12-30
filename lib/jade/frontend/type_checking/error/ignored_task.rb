@@ -19,8 +19,8 @@ module Jade
             [
               Jade::Diagnostics::Annotation[
                 :help,
-                'in a function that returns a `Task`, `_ <- ...` runs it here. ' \
-                  '`_ = ...` leaves it out on purpose',
+                'return it, or run it here with `_ <- ...` in a function that ' \
+                  'returns a `Task`',
               ],
             ]
           end
