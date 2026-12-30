@@ -3,10 +3,11 @@ module Jade
     module Boundary
       module Specialized
         # Structs whose fields are all specializable. Each specializable
-        # struct gets a pair of `def self.decode_<name>` / `encode_<name>`
-        # helper methods emitted at module level; the wrapper body for
+        # struct gets a pair of `def self.decode_<Module>__<Name>` /
+        # `encode_<Module>__<Name>` helper methods emitted at module level;
+        # in module `Shop`, the wrapper body for
         # `birthday(person: Person) -> Person` becomes
-        # `encode_person(Internal.birthday(decode_person(person)))`.
+        # `encode_Shop__Person(Internal.birthday(decode_Shop__Person(person)))`.
         #
         # Cycle detection: a struct referencing itself (directly or
         # mutually) falls back to the descriptor cache path. The `seen`
@@ -37,7 +38,7 @@ module Jade
           # All specializable structs reachable from any exposed
           # function's boundary signature, transitively (through nested
           # struct fields and `List` / `Maybe` wrappers). Each one needs
-          # `decode_<name>` / `encode_<name>` helper methods emitted.
+          # its decode and encode helper methods emitted.
           def collect_helpers(body, registry)
             body.expressions
               .filter { it.is_a?(AST::FunctionDeclaration) }
@@ -128,11 +129,15 @@ module Jade
           end
 
           def decode_helper_name(struct)
-            "decode_#{snake(struct.name)}"
+            "decode_#{helper_suffix(struct)}"
           end
 
           def encode_helper_name(struct)
-            "encode_#{snake(struct.name)}"
+            "encode_#{helper_suffix(struct)}"
+          end
+
+          def helper_suffix(struct)
+            "#{struct.module_name.gsub('.', '_')}__#{struct.name}"
           end
 
           def decode_helper(struct, registry)
@@ -175,13 +180,6 @@ module Jade
               "  raise Jade::Interop::Boundary.blame(e, h, #{struct.name.inspect})",
               'end',
             ].join("\n")
-          end
-
-          def snake(name)
-            name
-              .gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2')
-              .gsub(/([a-z\d])([A-Z])/, '\1_\2')
-              .downcase
           end
         end
       end
