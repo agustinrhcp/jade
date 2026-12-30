@@ -31,6 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   import again on each keystroke. On an 87-file project an edit went from about
   1.5s to 0.3s, and opening a file from 39s to 9s.
 
+- **The language server skips an edit when a newer one to the same file is
+  waiting.** It checked every keystroke in turn, so on a file that takes 0.2s to
+  check, three seconds of fast typing left it three seconds behind.
+
 - **`jade check` with several files, or none, loads each module once.** It
   loaded every file's imports again for each file it checked. Checking an
   87-file project went from 92s to 5s.
