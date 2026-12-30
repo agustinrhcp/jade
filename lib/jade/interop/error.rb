@@ -84,22 +84,23 @@ module Jade
 
       private
 
-      def format(error, value)
-        path, leaf = unwind(error)
+      def format(error, value, outer = [])
+        path, leaf = unwind(error, outer)
+        shown = path.empty? ? seen(value) : ''
 
         case leaf
         in Jade::Decode::WrongType[expected, got]
-          "#{subject(path)}: expected #{expected}, got #{type_name(got)}#{seen(value)}"
+          "#{subject(path)}: expected #{expected}, got #{type_name(got)}#{shown}"
 
         in Jade::Decode::MissingField[key]
-          "#{subject(path)}: missing field `#{key}`#{seen(value)}"
+          "#{subject(path)}: missing field `#{key}`"
 
         in Jade::Decode::Custom[msg]
-          "#{subject(path)}: #{msg}#{seen(value)}"
+          "#{subject(path)}: #{msg}#{shown}"
 
         in Jade::Decode::Multiple[errors]
           errors
-            .map { format(it, value) }
+            .map { format(it, value, path) }
             .join("; ")
         end
       end
@@ -117,10 +118,13 @@ module Jade
       end
 
       def seen(value)
-        value.nil? ? '' : " (#{value.inspect})"
+        case value
+        in ::String | ::Symbol | ::Numeric | true | false then " (#{value.inspect})"
+        else ''
+        end
       end
 
-      def unwind(error, path = [])
+      def unwind(error, path)
         case error
         in Jade::Decode::AtField[key, inner] then unwind(inner, path + [".#{key}"])
         in Jade::Decode::AtIndex[idx, inner] then unwind(inner, path + ["[#{idx}]"])
