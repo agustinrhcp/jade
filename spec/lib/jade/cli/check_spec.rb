@@ -46,6 +46,115 @@ module Jade
       JADE
     end
 
+    describe 'a name that is not found' do
+      let(:kind) { "module Kind exposing (Kind(..))\n\n\ntype Kind\n  = Asset\n  | Debt\n" }
+
+      def helps(*files)
+        CLI::Check
+          .diagnose(project, files)
+          .flat_map(&:annotations)
+          .map(&:message)
+      end
+
+      it 'comes with the import, even from a module checked later' do
+        write('a', "module A exposing (f)\n\ndef f(k: Kind) -> Int\n  1\nend\n")
+        write('kind', kind)
+
+        expect(helps).to eql ['import Kind exposing (Kind)']
+      end
+
+      it 'comes with the stdlib import when one file is checked' do
+        write('a', "module A exposing (f)\n\ndef f -> String\n  Show.show(1)\nend\n")
+
+        expect(helps('a.jd')).to eql ['import Show']
+      end
+
+      it 'comes with what to add to an import that is there' do
+        write('a', "module A exposing (f)\n\nimport Kind as K\n\ndef f(k: Kind) -> Int\n  1\nend\n")
+        write('kind', kind)
+
+        expect(helps).to eql ['add Kind to import Kind']
+      end
+
+      it 'comes with three imports at most' do
+        %w[b c d e].each do |name|
+          write(name, "module #{name.upcase} exposing (T)\n\n\ntype T\n  = T\n")
+        end
+        write('a', "module A exposing (f)\n\ndef f(t: T) -> Int\n  1\nend\n")
+
+        expect(helps)
+          .to eql ['import B exposing (T) or import C exposing (T) or import D exposing (T)']
+      end
+
+      it 'comes with the constructors of a stdlib module that is imported' do
+        write('a', "module A exposing (f)\n\nimport Calendar\n\ndef f -> Int\n  Mon\nend\n")
+
+        expect(helps).to eql ['add Weekday(..) to import Calendar']
+      end
+
+      [
+        ['the import has another name', 'import Show as S', 'def f -> String', 'Show.show(1)'],
+        [
+          'the import has a name already',
+          'import Decode.Params as P',
+          'def f(p: Params.Params) -> Int',
+          '1',
+        ],
+        [
+          'a new name would break the full one',
+          'import Decode.Params',
+          'def f(p: Decode.Params.Params, q: Params.Params) -> Int',
+          '1',
+        ],
+      ].each do |(reason, import, signature, body)|
+        it "comes with nothing when #{reason}" do
+          write('a', "module A exposing (f)\n\n#{import}\n\n#{signature}\n  #{body}\nend\n")
+
+          expect(messages).to have(1).item
+          expect(helps).to be_empty
+        end
+      end
+
+      it 'comes with nothing when two files share a module name' do
+        write('foo1', "module Foo1 exposing (f)\n\ndef f -> String\n  Show.show(1)\nend\n")
+        write('foo_1', "module Foo1 exposing (f)\n\ndef f -> Int\n  1\nend\n")
+
+        expect(messages).to eql ['I cannot find a `Show.show` variable']
+        expect(helps).to be_empty
+      end
+
+      it 'comes with the import after the project moves' do
+        write('a', "module A exposing (f)\n\ndef f(k: Kind) -> Int\n  1\nend\n")
+        write('kind', kind)
+        CLI::Check.diagnose(project, [])
+        moved = "#{root}-moved"
+        FileUtils.mv(root, moved)
+
+        expect(CLI::Check.diagnose(Project.find(moved), []).flat_map(&:annotations).map(&:message))
+          .to eql ['import Kind exposing (Kind)']
+      ensure
+        FileUtils.rm_rf(moved)
+      end
+
+      it 'does not repeat what the message already says' do
+        write('a', <<~JADE)
+          module A exposing (f)
+
+          import Kind exposing (Kind)
+
+
+          def f -> Kind
+            Asset
+          end
+        JADE
+        write('kind', kind)
+        write('other', kind.sub('module Kind', 'module Other'))
+
+        expect(messages).to match [/add `Kind\(\.\.\)`/]
+        expect(helps).to be_empty
+      end
+    end
+
     it 'is quiet when everything checks' do
       write('good', good)
 

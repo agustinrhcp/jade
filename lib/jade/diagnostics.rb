@@ -5,7 +5,11 @@ module Jade
     Label = Data.define(:source, :span, :message)
     Annotation = Data.define(:kind, :message)
 
-    MissingName = Data.define(:kind, :name)
+    MissingName = Data.define(:kind, :name, :explained) do
+      def initialize(kind:, name:, explained: false)
+        super
+      end
+    end
 
     Diagnostic = Data.define(
       :severity, :message, :primary, :secondary, :annotations, :missing_name

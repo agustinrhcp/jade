@@ -107,6 +107,13 @@ module Jade
         "module Use exposing (go)\n\n#{imports}\n\n#{signature}\n  #{body}\nend\n"
       end
 
+      it 'shows the import in the error' do
+        text = use("import Show\n", 'def go(kind: Kind) -> Int', '1')
+
+        expect(errors(opened(text), text))
+          .to eql ["Type `Kind` is not defined\nhelp: import Domain.Kind exposing (Kind)"]
+      end
+
       it 'imports a type' do
         text = use("import Show\n", 'def go(kind: Kind) -> Int', '1')
 
