@@ -18,8 +18,16 @@ module Jade
 
       def diagnose(project, files)
         entries(project, files)
-          .flat_map { compile(project, it) }
+          .then { compile_each(project, it) }
+          .last
           .uniq { |d| [d.primary.source&.uri, d.message, d.primary.span] }
+      end
+
+      def compile_each(project, entries)
+        entries.reduce([Registry.new, []]) do |(previous, items), entry|
+          compile(project, entry, previous)
+            .then { |(registry, found)| [registry, items + found] }
+        end
       end
 
       def entries(project, files)
@@ -36,12 +44,18 @@ module Jade
       end
 
       # Tolerant, so a module yields every diagnostic rather than the first.
-      def compile(project, entry)
+      def compile(project, entry, previous)
         ModuleLoader
-          .load(project.source_root, entry, cache_dir: project.cache_path, tolerant: true)
-          .then { collect(it) }
+          .load(
+            project.source_root,
+            entry,
+            cache_dir: project.cache_path,
+            tolerant: true,
+            previous:,
+          )
+          .then { [it, collect(it)] }
       rescue CompilationError => e
-        e.diagnostics.items
+        [previous, e.diagnostics.items]
       end
 
       def collect(registry)

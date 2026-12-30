@@ -31,6 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   import again on each keystroke. On an 87-file project an edit went from about
   1.5s to 0.3s, and opening a file from 39s to 9s.
 
+- **`jade check` with several files, or none, loads each module once.** It
+  loaded every file's imports again for each file it checked. Checking an
+  87-file project went from 92s to 5s.
+
 - **A `case` over literals, ranges or variants compiles to Ruby's `case/when`.**
   It was always `case/in`, which Ruby runs several times slower. Nested,
   list and record patterns still compile to `case/in`. So does a `case` on

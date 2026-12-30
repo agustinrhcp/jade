@@ -111,6 +111,25 @@ module Jade
       expect { messages('nope.jd') }.to raise_error(/no such file/)
     end
 
+    it 'still checks the files around one that does not parse' do
+      write('bad', invented)
+      write('broken', "module Broken exposing (one)\n\ndef one -> Int\n")
+      write('worse', invented.sub('module Bad', 'module Worse'))
+
+      expect(CLI::Check.diagnose(project, []).map { it.primary.source.uri }.uniq)
+        .to eql ['bad.jd', 'broken.jd', 'worse.jd']
+    end
+
+    it 'carries what it compiled past a file that does not parse' do
+      write('bad', invented)
+      write('broken', "module Broken exposing (one)\n\ndef one -> Int\n")
+      write('good', good)
+
+      registry, _ = CLI::Check.compile_each(project, ['bad.jd', 'broken.jd', 'good.jd'])
+
+      expect(registry.memory.compiled.keys).to contain_exactly('Bad', 'Good')
+    end
+
     # Both entries reach Bad, and each load reports its diagnostics.
     it 'reports a shared broken module once' do
       write('bad', invented)
