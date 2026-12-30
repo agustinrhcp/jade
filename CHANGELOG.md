@@ -58,6 +58,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Ruby can pass a struct where Jade takes a `Maybe` of it.** Since 0.10.0,
+  `nil` was accepted and a real value was refused with `expected User, got nil`,
+  as an argument and as a field of another struct.
+- **`Dict.get` finds the key when its variable is called `h`.** It returned
+  `Nothing`: the generated Ruby had an `h` of its own.
+- **A function with a parameter called `it` can return a `Maybe` to Ruby.** Ruby
+  was given `nil` whatever the function returned.
+- **Ruby can load a module that takes or returns a `List(List(User))`.** The
+  generated Ruby did not parse.
 - **Structs with the same name are kept apart at the Ruby boundary.** A module
   that took both `Staff.User` and `Guests.User` from Ruby read the first as the
   second. `UserID` and `UserId` clashed the same way, and so did a struct `User`

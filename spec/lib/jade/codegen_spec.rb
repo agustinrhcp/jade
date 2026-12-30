@@ -274,12 +274,12 @@ module Jade
         is_expected.to include(
           'Jade::Interop::Boundary.elements(' \
             'Jade::Interop::Boundary.array("List(Todo)", todos, "Test.list_todos(todos)"), ' \
-            '"Test.list_todos(todos)") { decode_Test__Todo(_1) }'
+            '"Test.list_todos(todos)") { |item| decode_Test__Todo(item) }'
         )
       end
 
       it 'maps encode_Test__Todo over the return array' do
-        is_expected.to include(".map { encode_Test__Todo(_1) }")
+        is_expected.to include(".map { |item| encode_Test__Todo(item) }")
       end
 
       it 'skips the descriptor cache' do
@@ -306,7 +306,7 @@ module Jade
 
       it 'binds the receiver via .then for the Maybe encode' do
         is_expected.to include(
-          ".then { it.is_a?(::Jade::Maybe::Just) ? encode_Test__Todo(it._1) : nil }"
+          ".then { |value| value.is_a?(::Jade::Maybe::Just) ? encode_Test__Todo(value._1) : nil }"
         )
       end
 
