@@ -10,7 +10,7 @@ module Jade
       # variables are permitted at top-level arms (PortResolution turns
       # them into late-bound Dict markers) and rejected at nested
       # positions (PortResolution's compound-var check fires).
-      def validate(symbol, registry, entry)
+      def validate(symbol, registry, entry, visiting = [])
         case symbol
         in Symbol::Variable
           []
@@ -22,23 +22,26 @@ module Jade
           [FunctionError.new('inline function type')]
 
         in Symbol::TypeApplication(constructor:, args:)
-          validate(constructor, registry, entry) +
-            args.flat_map { validate(it, registry, entry) }
+          validate(constructor, registry, entry, visiting) +
+            args.flat_map { validate(it, registry, entry, visiting) }
 
         in Symbol::RecordType(fields:)
-          fields.values.flat_map { validate(it, registry, entry) }
+          fields.values.flat_map { validate(it, registry, entry, visiting) }
 
         in Symbol::Struct(record_type:)
-          validate(record_type, registry, entry)
+          validate(record_type, registry, entry, visiting)
+
+        in Symbol::TypeRef if visiting.include?(symbol)
+          []
 
         in Symbol::TypeRef
           lookup_type(symbol, registry, entry)
-            &.then { validate(it, registry, entry) } || []
+            &.then { validate(it, registry, entry, [*visiting, symbol]) } || []
 
         # An alias is its body here as everywhere else, so a function type
         # behind one is still a function type that cannot be lowered.
         in Symbol::Alias(body:)
-          body ? validate(body, registry, entry) : []
+          body ? validate(body, registry, entry, visiting) : []
 
         else
           []
