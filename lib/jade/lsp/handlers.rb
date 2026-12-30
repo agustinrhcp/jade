@@ -339,7 +339,12 @@ module Jade
           compile_each(state, overlays, entries(state, overlays, scope))
 
         uris = (diagnostics_by_uri.keys + state.buffers.keys + state.published + extra_uris).uniq
-        messages = uris.map { publish_for(it, diagnostics_by_uri[it] || []) }
+        messages = uris.map do |uri|
+          diagnostics_by_uri
+            .fetch(uri, [])
+            .map { ImportCandidates.add_help(it, registry) }
+            .then { publish_for(uri, it) }
+        end
 
         next_state = (registry ? state.set_registry(registry) : state)
           .with_published(diagnostics_by_uri.keys)

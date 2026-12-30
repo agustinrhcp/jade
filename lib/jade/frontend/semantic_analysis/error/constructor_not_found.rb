@@ -44,7 +44,7 @@ module Jade
           end
 
           def missing_name
-            Diagnostics::MissingName[:constructor, queried_name]
+            Diagnostics::MissingName[:constructor, queried_name, !@hint.nil?]
           end
         end
       end
