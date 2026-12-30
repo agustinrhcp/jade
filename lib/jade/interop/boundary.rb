@@ -84,7 +84,12 @@ module Jade
       # Copied, because the caller keeps its array and Jade values do not
       # change. The copy is under 1% of the check that precedes it.
       def list_of(klass, label, v, where = nil)
-        v.is_a?(::Array) && v.all? { klass === _1 } ? v.dup : type_error!(label, v, where)
+        return type_error!(label, v, where) unless v.is_a?(::Array)
+        return v.dup if v.all? { klass === _1 }
+
+        index = v.find_index { !(klass === _1) }
+        element = label.delete_prefix('List(').delete_suffix(')')
+        type_error!(element, v[index], "#{where}[#{index}]")
       end
 
       # Validates that v is an Array but doesn't check element types — used

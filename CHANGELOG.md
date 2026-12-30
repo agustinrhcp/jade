@@ -58,6 +58,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A decode error no longer prints the records around the value that failed.**
+  For a struct holding a union, one bad field put the whole argument in the
+  message, and so in the logs. There, the message now gives the path and the
+  types. A value is printed only when it is a string, a number or a boolean that
+  was checked on its own. Two failures in one list element both keep its index.
+- **A bad element of a `List(Int)` is named**, as `xs[2]: expected Int`. Before,
+  the message printed the whole list.
 - **A `case` missing a branch is refused in every module.** When an instance in
   the module gave its interface a requirement it did not declare, the check was
   lost and the module compiled.
