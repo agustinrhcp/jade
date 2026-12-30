@@ -13,17 +13,35 @@ module Jade
 
       def run
         state = State.empty
-        loop do
-          message = read_message
-          break unless message
+        message = read_message
 
-          state, outbound = safe_dispatch(state, message)
-          outbound.each { write_message(it) }
+        while message
+          waiting = edit?(message) && @input.wait_readable(0) && read_message
+
+          unless waiting && replaced_by?(message, waiting)
+            state, outbound = safe_dispatch(state, message)
+            outbound.each { write_message(it) }
+          end
+
           break if message['method'] == 'exit'
+
+          message = waiting || read_message
         end
       end
 
       private
+
+      def replaced_by?(edit, waiting)
+        edit?(waiting) && uri(edit) == uri(waiting)
+      end
+
+      def edit?(message)
+        message['method'] == 'textDocument/didChange'
+      end
+
+      def uri(message)
+        message.dig('params', 'textDocument', 'uri')
+      end
 
       def safe_dispatch(state, message)
         Handlers.dispatch(state, message)
@@ -39,7 +57,7 @@ module Jade
         JSON.parse(@input.read(length))
       rescue JSON::ParserError => e
         $stderr.puts "[jade-lsp] bad json: #{e.message}"
-        nil
+        read_message
       end
 
       def read_headers
