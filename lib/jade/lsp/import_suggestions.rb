@@ -1,3 +1,5 @@
+require 'jade/import_candidates'
+
 module Jade
   module LSP
     module ImportSuggestions
@@ -6,137 +8,51 @@ module Jade
       Suggestion = Data.define(:title, :offset, :text)
 
       def from_missing_name(missing, entry, registry)
-        *qualifier, name = missing.name.split('.')
-
-        candidates(entry, registry)
-          .filter_map do |candidate|
-            qualifier.empty? ?
-              expose(missing, entry, candidate) :
-              qualify(qualifier.join('.'), missing.with(name:), entry, candidate)
-          end
+        ImportCandidates
+          .from_missing_name(missing, entry, registry)
+          .filter_map { suggest(it, entry) }
       end
 
       private
 
-      def candidates(entry, registry)
-        imports = registry
-          .memory
-          .parsed
-          .transform_values { |parsed| import_declarations(parsed).map(&:module_name) }
+      def suggest(import, entry)
+        declaration = entry
+          .import_declarations
+          .find { it.module_name == import.module_name }
 
-        registry
-          .memory
-          .compiled_entries
-          .reject { transitive_imports([it.name], imports).include?(entry.name) }
-          .select { on_disk?(it.source) }
-          .sort_by(&:name)
-          .then { it + stdlib_entries(registry) }
-      end
+        case [declaration, import]
+        in [nil, _]
+          insert(import, entry)
 
-      def stdlib_entries(registry)
-        registry
-          .modules
-          .each_value
-          .select { Stdlib.is_stdlib?(it) }
-          .sort_by(&:name)
-      end
+        in [_, { item: String => item }]
+          widen(declaration, item)
 
-      def on_disk?(source)
-        File.exist?(File.join(source.root, source.uri))
-      end
-
-      def transitive_imports(names, imports)
-        names
-          .flat_map { imports.fetch(it, []) }
-          .then { names | it }
-          .then { it == names ? names : transitive_imports(it, imports) }
-      end
-
-      def qualify(qualifier, missing, entry, candidate)
-        return if entry.imports.any? { it.alias == qualifier }
-        return unless aliases(candidate.name).include?(qualifier)
-        return unless exposed_ref(missing, candidate)
-
-        case import_declaration(entry, candidate)
-        in nil if candidate.name == qualifier
-          insert_import(entry, "import #{qualifier}")
-
-        in nil
-          insert_import(entry, "import #{candidate.name} as #{qualifier}")
-
-        in AST::ImportDeclaration(as: nil, range:) unless full_name_used?(entry, candidate)
+        in [{ as: nil }, { as: String => as }] unless full_name_used?(entry, import.module_name)
           Suggestion[
-            "add as #{qualifier} to import #{candidate.name}",
-            range.end,
-            " as #{qualifier}",
+            "add as #{as} to import #{import.module_name}",
+            declaration.range.end,
+            " as #{as}",
           ]
 
-        in AST::ImportDeclaration
+        in [_, _]
           nil
         end
       end
 
-      def aliases(module_name)
-        module_name
-          .split('.')
-          .then { |parts| parts.each_index.map { parts.drop(it).join } }
-          .then { [module_name, *it] }
-      end
-
-      def full_name_used?(entry, candidate)
-        import_declarations(entry)
+      def full_name_used?(entry, module_name)
+        entry
+          .import_declarations
           .last
           .then { entry.source.text.byteslice(it.range.end..) }
-          .include?("#{candidate.name}.")
+          .include?("#{module_name}.")
       end
 
-      def expose(missing, entry, candidate)
-        item = exposed_item(missing, candidate)
-        return unless item
+      def widen(declaration, item)
+        title = "add #{item} to import #{declaration.module_name}"
 
-        case import_declaration(entry, candidate)
-        in nil
-          insert_import(entry, "import #{candidate.name} exposing (#{item})")
-
-        in AST::ImportDeclaration => import
-          widen(import, item)
-        end
-      end
-
-      def exposed_item(missing, candidate)
-        case missing
-        in { kind: :constructor, name: }
-          type_exposing(name, candidate)&.then { "#{it}(..)" }
-
-        in { name: }
-          name if exposed_ref(missing, candidate) in { module_name: ^(candidate.name) }
-        end
-      end
-
-      def exposed_ref(missing, candidate)
-        missing.kind == :type ?
-          candidate.exposed_type(missing.name) :
-          candidate.exposed_value(missing.name)
-      end
-
-      def type_exposing(constructor, candidate)
-        candidate
-          .defined_types
-          .each_key
-          .find do |type|
-            candidate
-              .exposed_type_variants(type)
-              .to_a
-              .any? { it.name == constructor }
-          end
-      end
-
-      def widen(import, item)
-        title = "add #{item} to import #{import.module_name}"
-
-        case import.exposing
+        case declaration.exposing
         in AST::ExposeNone
-          Suggestion[title, (import.as || import).range.end, " exposing (#{item})"]
+          Suggestion[title, (declaration.as || declaration).range.end, " exposing (#{item})"]
 
         in AST::ExposeList(items:)
           case items.find { it.name == item.delete_suffix('(..)') }
@@ -146,13 +62,13 @@ module Jade
         end
       end
 
-      def insert_import(entry, line)
-        case import_declarations(entry)
+      def insert(import, entry)
+        case entry.import_declarations
         in [*, last]
-          Suggestion[line, line_end(last, entry.source), "\n#{line}"]
+          Suggestion[import.to_s, line_end(last, entry.source), "\n#{import}"]
 
         in []
-          Suggestion[line, line_end(entry.ast, entry.source), "\n\n#{line}\n"]
+          Suggestion[import.to_s, line_end(entry.ast, entry.source), "\n\n#{import}\n"]
         end
       end
 
@@ -183,19 +99,6 @@ module Jade
 
             depth - 1
           end
-      end
-
-      def import_declaration(entry, candidate)
-        import_declarations(entry).find { it.module_name == candidate.name }
-      end
-
-      def import_declarations(entry)
-        case entry.ast
-        in AST::Module(body:) then body
-        in AST::Body => body then body
-        end
-          .expressions
-          .grep(AST::ImportDeclaration)
       end
     end
   end

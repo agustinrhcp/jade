@@ -116,6 +116,15 @@ module Jade
         &.qualified_symbols&.find { it.is_a?(Symbol::TypeRef) && it.name == type_name }
     end
 
+    def import_declarations
+      case ast
+      in AST::Module(body:) then body
+      in AST::Body => body then body
+      end
+        .expressions
+        .grep(AST::ImportDeclaration)
+    end
+
     def path
       source.uri.gsub('.jd', '.rb')
     end
