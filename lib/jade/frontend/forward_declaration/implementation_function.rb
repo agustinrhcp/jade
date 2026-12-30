@@ -7,12 +7,12 @@ module Jade
         extend self
         extend Codegen::Helpers
 
-        def declare(impl_fn, entry, interface, type_name)
+        def declare(impl_fn, entry, interface, type)
           impl_fn => AST::ImplementationFunction(name: fn_name, fn:)
 
           case fn
           in AST::Lambda(params: lambda_params)
-            synth_name = impl_synthetic_name(interface, type_name, fn_name)
+            synth_name = impl_synthetic_name(interface, type, fn_name)
 
             stub_params, stub_return = [
               lambda_params

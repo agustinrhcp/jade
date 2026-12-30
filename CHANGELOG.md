@@ -67,6 +67,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was given `nil` whatever the function returned.
 - **Ruby can load a module that takes or returns a `List(List(User))`.** The
   generated Ruby did not parse.
+- **A module can implement an interface for two structs with the same name.**
+  With `implements Sized(Staff.User)` and `implements Sized(Guests.User)` in one
+  module, the second was used for both.
 - **Structs with the same name are kept apart at the Ruby boundary.** A module
   that took both `Staff.User` and `Guests.User` from Ruby read the first as the
   second. `UserID` and `UserId` clashed the same way, and so did a struct `User`
