@@ -33,14 +33,23 @@ module Jade
         end
       JADE
 
+      write('fine', <<~JADE)
+        module Fine exposing (one)
+
+        def one -> Int
+          1
+        end
+      JADE
+
       write('user', <<~JADE)
         module User exposing (go)
 
+        import Fine
         import Broken
 
 
         def go -> Int
-          Broken.value + 1
+          Broken.value + Fine.one
         end
       JADE
     end
@@ -51,6 +60,18 @@ module Jade
 
     it 'says why the dependent was not checked, rather than crashing' do
       expect(diagnostics['User']).to include('Not checked: Broken failed to compile')
+    end
+
+    it 'points at the import that failed' do
+      primary = ModuleLoader
+        .load(project, 'user.jd', tolerant: true)
+        .modules['User']
+        .diagnostics
+        .items
+        .first
+        .primary
+
+      expect(primary.source.text.byteslice(primary.span)).to eq 'import Broken'
     end
 
     it 'does not attribute the dependency error to the dependent' do

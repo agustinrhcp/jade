@@ -177,6 +177,84 @@ module Jade
         end
       end
 
+      describe 'didChange that breaks a module another open file imports' do
+        let(:root_uri) { "file://#{src}/root.jd" }
+        let(:broken)   { leaf.sub('42', '"a"') }
+
+        let(:root) do
+          <<~JADE
+            module Root exposing (m)
+
+            import Leaf
+
+
+            def m -> Int
+              Leaf.n
+            end
+          JADE
+        end
+
+        subject do
+          File.write(File.join(src, 'leaf.jd'), leaf)
+          File.write(File.join(src, 'root.jd'), root)
+
+          [[uri, leaf], [root_uri, root]]
+            .reduce(initialized_state) do |state, (opened, text)|
+              Handlers.dispatch(state, {
+                'method' => 'textDocument/didOpen',
+                'params' => { 'textDocument' => { 'uri' => opened, 'text' => text } },
+              }).first
+            end
+            .then do
+              Handlers.dispatch(it, {
+                'method' => 'textDocument/didChange',
+                'params' => {
+                  'textDocument' => { 'uri' => uri },
+                  'contentChanges' => [{ 'text' => broken }],
+                },
+              })
+            end
+        end
+
+        def published(outbound)
+          outbound.to_h { [it[:params][:uri], it[:params][:diagnostics]] }
+        end
+
+        it 'publishes the error in the module that has it' do
+          _, outbound = subject
+          expect(published(outbound)[uri])
+            .to include(a_hash_including(message: /should be Int/))
+        end
+
+        it 'marks the import in the module that was not checked' do
+          _, outbound = subject
+          expect(published(outbound)[root_uri]).to match [
+            a_hash_including(
+              message: 'Not checked: Leaf failed to compile',
+              range: { start: { line: 2, character: 0 }, end: { line: 2, character: 11 } },
+            ),
+          ]
+        end
+      end
+
+      describe 'didOpen on an empty file' do
+        it 'publishes the error at the top of the file' do
+          File.write(File.join(src, 'leaf.jd'), '')
+
+          _, outbound = Handlers.dispatch(initialized_state, {
+            'method' => 'textDocument/didOpen',
+            'params' => { 'textDocument' => { 'uri' => uri, 'text' => '' } },
+          })
+
+          expect(outbound.first[:params][:diagnostics]).to match [
+            a_hash_including(
+              message: /Unexpected end of input/,
+              range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
+            ),
+          ]
+        end
+      end
+
       describe 'didChange broken -> clean' do
         let(:broken) { leaf + "garbage\n" }
 

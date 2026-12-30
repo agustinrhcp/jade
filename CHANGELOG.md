@@ -39,6 +39,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The language server no longer goes silent on an error with no position.** A
+  type error in an imported module, or an empty file, made it crash and publish
+  nothing. "Not checked: Leaf failed to compile" now sits on the line that
+  imports `Leaf`, in the editor and in `jade check`.
+
 - **The compile cache notices a type that changed behind an import.** A module
   that derives `==` over a type its import does not expose, or one two imports
   away, kept its old compiled code, and `jade check` passed code it should have
