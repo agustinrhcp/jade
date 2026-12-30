@@ -20,13 +20,13 @@ module Jade
 
           def encode(type, value_expr, registry)
             inner_of(type)
-              &.then { Specialized.encode_expr(it, '_1', registry) }
+              &.then { Specialized.encode_expr(it, 'item', registry) }
               &.then { map_expr(it, value_expr) }
           end
 
           def map_expr(elem, value_expr)
             case elem
-            in ::String then "#{value_expr}.map { #{elem} }"
+            in ::String then "#{value_expr}.map { |item| #{elem} }"
             in :identity then nil
             end
           end
@@ -61,11 +61,11 @@ module Jade
           # The index comes from `elements`, so the element decoder itself
           # carries no path of its own.
           def generic_decode(type, inner, input, registry, where)
-            elem = Specialized.decode_expr(inner, '_1', registry) or return nil
+            elem = Specialized.decode_expr(inner, 'item', registry) or return nil
             label = "List(#{Specialized.type_label(inner)})".inspect
             at = Specialized.where_arg(where)
             array = "Jade::Interop::Boundary.array(#{label}, #{input}#{at})"
-            "Jade::Interop::Boundary.elements(#{array}#{at}) { #{elem} }"
+            "Jade::Interop::Boundary.elements(#{array}#{at}) { |item| #{elem} }"
           end
         end
       end
