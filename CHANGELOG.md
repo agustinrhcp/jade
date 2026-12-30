@@ -65,6 +65,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was checked on its own. Two failures in one list element both keep its index.
 - **A bad element of a `List(Int)` is named**, as `xs[2]: expected Int`. Before,
   the message printed the whole list.
+- **A struct's own `Encodable` or `Decodable` is used at the Ruby boundary.**
+  When all its fields were plain (numbers, strings, lists of those), Jade wrote
+  and read it field by field and never called the one in the module. An encoder
+  that left out `password` still handed it to Ruby.
 - **A `case` missing a branch is refused in every module.** When an instance in
   the module gave its interface a requirement it did not declare, the check was
   lost and the module compiled.
