@@ -329,6 +329,11 @@ end
 If `a` or `b` is `Nothing`, the rest of the function is skipped. `Result`
 short-circuits on `Err`; `Task` on its failure arm.
 
+A `Task` or a `Result` on a line of its own, with something after it, is a
+compile error: the `Task` would never run and the `Err` would be lost. Where the
+function returns one itself, bind it with `_ <- save(x)`. `_ = save(x)` leaves it
+out on purpose.
+
 → [`examples/pattern_matching.jd`](../examples/pattern_matching.jd),
 [`examples/maybe_examples.jd`](../examples/maybe_examples.jd)
 

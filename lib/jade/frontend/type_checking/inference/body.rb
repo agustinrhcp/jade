@@ -19,7 +19,7 @@ module Jade
                   acc,
                   Expected.infer(state.fresh),
                 )
-                [new_state, cs + result.constraints]
+                [defer_ignored(acc, new_state, expr, result), cs + result.constraints]
               end
 
             last_state, last_result = check(
@@ -36,6 +36,15 @@ module Jade
                   .with(constraints: it + last_result.constraints)
                   .then { |result| [last_state, result] }
               end
+          end
+
+          private
+
+          def defer_ignored(before, after, expr, result)
+            return after if expr.is_a?(AST::Assign)
+            return after if after.errors.size > before.errors.size
+
+            after.defer_ignored_value(expr.range, result.type)
           end
         end
       end

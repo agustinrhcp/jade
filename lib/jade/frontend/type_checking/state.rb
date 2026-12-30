@@ -1,9 +1,16 @@
 module Jade
   module Frontend
     module TypeChecking
-      State = Data.define(:env, :errors, :skip_constraints, :impl_requirements, :pattern_checks) do
+      State = Data.define(
+        :env,
+        :errors,
+        :skip_constraints,
+        :impl_requirements,
+        :pattern_checks,
+        :ignored_values,
+      ) do
         def self.init(env, skip_constraints: false)
-          new(env, [], skip_constraints, {}, [])
+          new(env, [], skip_constraints, {}, [], [])
         end
 
         # Coverage is decided once inference is done: a pattern in a lambda is
@@ -11,6 +18,10 @@ module Jade
         # so the subject can still be a variable here.
         def defer_patterns(patterns, range, type)
           with(pattern_checks: pattern_checks + [[patterns, range, type]])
+        end
+
+        def defer_ignored_value(range, type)
+          with(ignored_values: ignored_values + [[range, type]])
         end
 
         def require_impl(key, constraints)

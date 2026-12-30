@@ -39,6 +39,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   loaded every file's imports again for each file it checked. Checking an
   87-file project went from 92s to 5s.
 
+- **Ignoring a `Task` or a `Result` is a compile error.** `save(n)` on a line of
+  its own, with something after it, compiled and never ran, and an `Err` in a
+  `Result` was lost the same way. Where the function returns one itself, bind
+  it with `_ <- save(n)`; `_ = save(n)` leaves it out on purpose.
 - **A `case` over literals, ranges or variants compiles to Ruby's `case/when`.**
   It was always `case/in`, which Ruby runs several times slower. Nested,
   list and record patterns still compile to `case/in`. So does a `case` on
@@ -51,6 +55,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A `case` missing a branch is refused in every module.** When an instance in
+  the module gave its interface a requirement it did not declare, the check was
+  lost and the module compiled.
 - **The language server no longer goes silent on an error with no position.** A
   type error in an imported module, or an empty file, made it crash and publish
   nothing. "Not checked: Leaf failed to compile" now sits on the line that
