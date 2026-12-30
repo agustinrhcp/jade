@@ -22,6 +22,10 @@ module Jade
           def queried_name
             @name
           end
+
+          def missing_name
+            Diagnostics::MissingName[:type, queried_name]
+          end
         end
       end
     end

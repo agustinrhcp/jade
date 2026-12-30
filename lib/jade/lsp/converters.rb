@@ -202,6 +202,19 @@ module Jade
         }
       end
 
+      def code_action(suggestion, source, uri)
+        edit = {
+          range: span_to_range(source, suggestion.offset...suggestion.offset),
+          newText: suggestion.text,
+        }
+
+        {
+          title: suggestion.title,
+          kind: 'quickfix',
+          edit: { changes: { uri => [edit] } },
+        }
+      end
+
       def relative_path(uri, source_root)
         uri
           .sub(%r{\Afile://}, '')

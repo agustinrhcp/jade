@@ -20,6 +20,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and effectful intrinsics it can reach through the call graph, with the
   shortest path to each. Nothing calls it yet — it is analysis only, and
   compile time is unchanged.
+- **The language server suggests imports.** On a name that is not found, a code
+  action offers the import for each project, stdlib or extension module that
+  exposes it, or adds the name to an import that is already there.
 - **`effect:` on stdlib intrinsics**, naming the capability a Ruby-backed
   stdlib function performs. `Debug.log` is the only one: it writes to the
   outside world without being a port, so an analysis that only knew about ports

@@ -17,6 +17,12 @@ module Jade
         end
       end
 
+      def compiled_entries
+        compiled
+          .values
+          .map { |(_, entry, _)| entry }
+      end
+
       def remember_parsed(entry)
         with(parsed: parsed.merge(entry.name => entry))
       end

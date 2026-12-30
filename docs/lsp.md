@@ -11,6 +11,9 @@ works in any editor with an LSP client.
   across modules, into the stdlib, and to interface implementations.
 - **Find references.** Every use of a name across the project, declaration
   included.
+- **Import suggestions.** On a name that is not found, a code action offers the
+  import for each module that exposes it. An extension's module is offered once
+  something in the project imports it.
 - **Document symbols.** The editor's outline ("show all functions in this
   file") works.
 
@@ -98,7 +101,7 @@ or a wrong argument order surfaces immediately instead of at the next build.
 
 - Autocomplete
 - Refactor / rename
-- Code actions (e.g. "add the missing case to this `case`")
+- Code actions beyond imports (e.g. "add the missing case to this `case`")
 - Workspace-wide symbol search
 
 These are the natural next features; the current server is the minimum useful

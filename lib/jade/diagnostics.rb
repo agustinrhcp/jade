@@ -5,9 +5,17 @@ module Jade
     Label = Data.define(:source, :span, :message)
     Annotation = Data.define(:kind, :message)
 
-    Diagnostic = Data.define(:severity, :message, :primary, :secondary, :annotations) do
-      def self.error(message, primary:, secondary: [], annotations: [])
-        new(severity: :error, message:, primary:, secondary:, annotations:)
+    MissingName = Data.define(:kind, :name)
+
+    Diagnostic = Data.define(
+      :severity, :message, :primary, :secondary, :annotations, :missing_name
+    ) do
+      def initialize(missing_name: nil, **)
+        super
+      end
+
+      def self.error(message, primary:, secondary: [], annotations: [], missing_name: nil)
+        new(severity: :error, message:, primary:, secondary:, annotations:, missing_name:)
       end
 
       def self.warning(message, primary:, secondary: [], annotations: [])

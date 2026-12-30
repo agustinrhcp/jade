@@ -33,6 +33,10 @@ module Jade
       []
     end
 
+    def missing_name
+      nil
+    end
+
     def to_diagnostic(registry = nil, source: nil)
       source ||=
         case entry
@@ -45,6 +49,7 @@ module Jade
         primary: Jade::Diagnostics::Label[source, span, label],
         secondary: secondary.map { |sp, text| Jade::Diagnostics::Label[source, sp, text] },
         annotations: notes + did_you_mean_notes,
+        missing_name:,
       )
     end
 
