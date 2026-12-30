@@ -184,23 +184,23 @@ module Jade
         JADE
       end
 
-      it 'emits a decode_<name> helper that builds the struct from a hash' do
-        is_expected.to include("def self.decode_person(value)")
+      it 'emits a decode_<Module>__<Name> helper that builds the struct from a hash' do
+        is_expected.to include("def self.decode_Test__Person(value)")
         is_expected.to include('Jade::Interop::Boundary.hash("Person", value)')
         is_expected.to include('Jade::Interop::Boundary.string("String", h["name"], ".name")')
         is_expected.to include('Jade::Interop::Boundary.integer("Int", h["age"], ".age")')
       end
 
-      it 'emits an encode_<name> helper that returns a hash literal' do
-        is_expected.to include("def self.encode_person(p)")
+      it 'emits an encode_<Module>__<Name> helper that returns a hash literal' do
+        is_expected.to include("def self.encode_Test__Person(p)")
         is_expected.to include('"name" => p.name')
         is_expected.to include('"age" => p.age')
       end
 
       it 'routes the public wrapper through the helpers, naming the argument' do
-        is_expected.to include('encode_person(Internal.identity(')
+        is_expected.to include('encode_Test__Person(Internal.identity(')
         is_expected.to include(
-          'Jade::Interop::Boundary.at("Test.identity(person)") { decode_person(person) }',
+          'Jade::Interop::Boundary.at("Test.identity(person)") { decode_Test__Person(person) }',
         )
       end
 
@@ -232,15 +232,15 @@ module Jade
       end
 
       it 'emits helpers for both the outer and the nested struct' do
-        is_expected.to include("def self.decode_person(value)")
-        is_expected.to include("def self.decode_address(value)")
-        is_expected.to include("def self.encode_person(p)")
-        is_expected.to include("def self.encode_address(p)")
+        is_expected.to include("def self.decode_Test__Person(value)")
+        is_expected.to include("def self.decode_Test__Address(value)")
+        is_expected.to include("def self.encode_Test__Person(p)")
+        is_expected.to include("def self.encode_Test__Address(p)")
       end
 
       it 'chains the outer helper through the nested helper' do
-        is_expected.to include("decode_address(h[\"address\"])")
-        is_expected.to include('"address" => encode_address(p.address)')
+        is_expected.to include("decode_Test__Address(h[\"address\"])")
+        is_expected.to include('"address" => encode_Test__Address(p.address)')
       end
 
       it 'still skips the descriptor cache' do
@@ -265,21 +265,21 @@ module Jade
         JADE
       end
 
-      it 'emits decode_todo and encode_todo helpers' do
-        is_expected.to include("def self.decode_todo(value)")
-        is_expected.to include("def self.encode_todo(p)")
+      it 'emits decode_Test__Todo and encode_Test__Todo helpers' do
+        is_expected.to include("def self.decode_Test__Todo(value)")
+        is_expected.to include("def self.encode_Test__Todo(p)")
       end
 
-      it 'maps decode_todo over the input array' do
+      it 'maps decode_Test__Todo over the input array' do
         is_expected.to include(
           'Jade::Interop::Boundary.elements(' \
             'Jade::Interop::Boundary.array("List(Todo)", todos, "Test.list_todos(todos)"), ' \
-            '"Test.list_todos(todos)") { decode_todo(_1) }'
+            '"Test.list_todos(todos)") { decode_Test__Todo(_1) }'
         )
       end
 
-      it 'maps encode_todo over the return array' do
-        is_expected.to include(".map { encode_todo(_1) }")
+      it 'maps encode_Test__Todo over the return array' do
+        is_expected.to include(".map { encode_Test__Todo(_1) }")
       end
 
       it 'skips the descriptor cache' do
@@ -306,13 +306,13 @@ module Jade
 
       it 'binds the receiver via .then for the Maybe encode' do
         is_expected.to include(
-          ".then { it.is_a?(::Jade::Maybe::Just) ? encode_todo(it._1) : nil }"
+          ".then { it.is_a?(::Jade::Maybe::Just) ? encode_Test__Todo(it._1) : nil }"
         )
       end
 
-      it 'still emits encode_todo / decode_todo helpers' do
-        is_expected.to include("def self.encode_todo(p)")
-        is_expected.to include("def self.decode_todo(value)")
+      it 'still emits encode_Test__Todo / decode_Test__Todo helpers' do
+        is_expected.to include("def self.encode_Test__Todo(p)")
+        is_expected.to include("def self.decode_Test__Todo(value)")
       end
 
       it 'skips the descriptor cache' do

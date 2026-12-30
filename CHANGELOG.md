@@ -58,6 +58,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Structs with the same name are kept apart at the Ruby boundary.** A module
+  that took both `Staff.User` and `Guests.User` from Ruby read the first as the
+  second. `UserID` and `UserId` clashed the same way, and so did a struct `User`
+  and an exposed function called `decode_user` or `encode_user`.
 - **A decode error no longer prints the records around the value that failed.**
   For a struct holding a union, one bad field put the whole argument in the
   message, and so in the logs. There, the message now gives the path and the
