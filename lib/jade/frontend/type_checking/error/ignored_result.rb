@@ -19,8 +19,8 @@ module Jade
             [
               Jade::Diagnostics::Annotation[
                 :help,
-                'in a function that returns a `Result`, `_ <- ...` stops on an ' \
-                  '`Err`. `_ = ...` ignores it on purpose',
+                'return it, match on it with `case`, or use `_ <- ...` in a ' \
+                  'function that returns a `Result` to stop on an `Err`',
               ],
             ]
           end

@@ -41,10 +41,18 @@ module Jade
           private
 
           def defer_ignored(before, after, expr, result)
-            return after if expr.is_a?(AST::Assign)
+            return after if names_value?(expr)
             return after if after.errors.size > before.errors.size
 
             after.defer_ignored_value(expr.range, result.type)
+          end
+
+          def names_value?(expr)
+            case expr
+            in AST::Assign(pattern: AST::Pattern::Wildcard) then false
+            in AST::Assign then true
+            else false
+            end
           end
         end
       end
