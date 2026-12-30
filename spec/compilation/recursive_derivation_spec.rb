@@ -192,6 +192,180 @@ module Jade
       end
     end
 
+    describe 'a port that returns one' do
+      let(:source) do
+        <<~JADE
+          module Family exposing (oldest)
+
+          import Decode exposing (Decodable, Decoder)
+
+
+          struct Person = {
+            name: String,
+            parent: Maybe(Person)
+          }
+
+
+          #{instance}uses FamilyPort with
+            find : Int -> Task(Person, String)
+          end
+
+
+          def oldest(id: Int) -> Task(String, String)
+            find(id) |> Task.map(root)
+          end
+
+
+          def root(person: Person) -> String
+            case person.parent
+            in Just(parent) then root(parent)
+            in Nothing then person.name
+            end
+          end
+        JADE
+      end
+
+      context 'with no decoder of its own' do
+        let(:instance) { '' }
+
+        it 'says there is none' do
+          expect { test_compiler.require(source) }
+            .to raise_error(CompilationError, /`find` cannot decode its ok arm \(`Person`\)/)
+        end
+      end
+
+      context 'with a decoder written by hand' do
+        let(:instance) do
+          <<~JADE
+            implements Decodable(Person) with
+              decoder: person_decoder
+            end
+
+
+            def person_decoder -> Decoder(Person)
+              Decode.field("name", Decode.string)
+                |> Decode.and_then((name) -> { person_named(name) })
+            end
+
+
+            def person_named(name: String) -> Decoder(Person)
+              Decode.field("parent", Decode.nullable(person_decoder))
+                |> Decode.map((parent) -> { Person(name, parent) })
+            end
+
+
+          JADE
+        end
+
+        before do
+          stub_const('FamilyPort', Module.new do
+            extend Jade::Port
+
+            task(:find) do |t, _|
+              t.ok({ 'name' => 'Ana', 'parent' => { 'name' => 'Eva', 'parent' => nil } })
+            end
+          end)
+
+          test_compiler.require(source)
+        end
+
+        it 'reads it all the way down' do
+          expect(Family.oldest!(1)).to eq 'Eva'
+        end
+      end
+    end
+
+    describe 'a port that takes one' do
+      let(:source) do
+        <<~JADE
+          module Census exposing (register)
+
+          import Decode exposing (Value)
+          import Encode exposing (Encodable)
+
+
+          struct Person = {
+            name: String,
+            parent: Maybe(Person)
+          }
+
+
+          implements Encodable(Person) with
+            encoder: person_encoder
+          end
+
+
+          def person_encoder(person: Person) -> Value
+            Encode.object([
+              ("name", Encode.string(person.name)),
+              ("parent", Encode.nullable(person_encoder, person.parent)),
+            ])
+          end
+
+
+          uses CensusPort with
+            register_person : Person -> Task(String, String)
+          end
+
+
+          def register -> Task(String, String)
+            register_person(Person("Ana", Just(Person("Eva", Nothing))))
+          end
+        JADE
+      end
+
+      before do
+        stub_const('CensusPort', Module.new do
+          extend Jade::Port
+
+          task(:register_person) { |t, person| t.ok(person.inspect) }
+        end)
+
+        test_compiler.require(source)
+      end
+
+      it 'writes it all the way down with its own encoder' do
+        expect(Census.register!)
+          .to eq({ 'name' => 'Ana', 'parent' => { 'name' => 'Eva', 'parent' => nil } }.inspect)
+      end
+    end
+
+    describe 'a port that returns one holding a function' do
+      let(:source) do
+        <<~JADE
+          module Steps exposing (first)
+
+          import Decode exposing (Decodable)
+
+
+          struct Step = {
+            next: Maybe(Step),
+            run: Int -> Int
+          }
+
+
+          implements Decodable(Step) with
+            decoder: -> { Decode.fail("no") }
+          end
+
+
+          uses StepPort with
+            find : Int -> Task(Step, String)
+          end
+
+
+          def first(id: Int) -> Task(Int, String)
+            find(id) |> Task.map((step) -> { step.run(1) })
+          end
+        JADE
+      end
+
+      it 'refuses the function' do
+        expect { test_compiler.require(source) }
+          .to raise_error(CompilationError, /inline function type\) cannot be lowered/)
+      end
+    end
+
     describe 'a type that does not contain itself' do
       before { test_compiler.require(source) }
 
