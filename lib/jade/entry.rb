@@ -131,8 +131,9 @@ module Jade
 
     # Source spans are stripped so unrelated edits (e.g. whitespace) shifting
     # one definition's span don't bust caches for consumers of others.
-    def interface_digest(dep_digests)
-      Digest::SHA256.hexdigest(Marshal.dump([interface_snapshot, dep_digests.sort]))
+    def interface_digest(registry, dep_digests)
+      [interface_snapshot(registry), dep_digests.sort]
+        .then { Digest::SHA256.hexdigest(Marshal.dump(it)) }
     end
 
     private
@@ -159,7 +160,7 @@ module Jade
         .select { it.is_a?(kind) }
     end
 
-    def interface_snapshot
+    def interface_snapshot(registry)
       value_names = exposes.filter_map { it.is_a?(Symbol::ValueRef) ? it.name : nil }.sort
       type_names  = exposes.filter_map { it.is_a?(Symbol::TypeRef)  ? it.name : nil }.sort
       constructors = defined_values
@@ -172,6 +173,7 @@ module Jade
         normalized(defined_types),
         normalized(constructors),
         implementations.keys.sort.map { [it, ModuleLoader::Normalize.apply(implementations[it])] },
+        compiled_interface(value_names, registry),
       ]
     end
 
@@ -179,6 +181,42 @@ module Jade
       symbols
         .sort
         .map { |name, symbol| [name, ModuleLoader::Normalize.apply(symbol)] }
+    end
+
+    def compiled_interface(value_names, registry)
+      return [] if diagnostics.any_errors?
+
+      [implementation_targets(registry), value_names.map { inferred_constraints(it) }]
+    end
+
+    def inferred_constraints(value_name)
+      case defined_values[value_name]
+      in Symbol::Function => function
+        scheme = env.bindings[function.qualified_name]
+        type = env.substitution.apply(scheme.type)
+        positions = type.unbound_vars.map(&:id).uniq
+
+        scheme
+          .constraints
+          .map { env.substitution.apply(it) }
+          .map do |constraint|
+            case constraint.type
+            in Type::Var(id:) then [constraint.interface, positions.index(id)]
+            else [constraint.interface, constraint.type.to_s]
+            end
+          end
+
+      else
+        []
+      end
+    end
+
+    def implementation_targets(registry)
+      implementations
+        .sort
+        .flat_map { |_, implementation| implementation.functions.values }
+        .grep(Symbol::ValueRef)
+        .map { ModuleLoader::Normalize.apply(registry.lookup(it)) }
     end
 
     def add_implementation(symbol)

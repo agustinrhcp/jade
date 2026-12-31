@@ -137,7 +137,7 @@ module Jade
         fn_map = symbol.functions.filter_map { |fn_name, ref|
           next unless ref.is_a?(Symbol::ValueRef)
 
-          [fn_name, "->(*args) { #{internal(ref.module_name)}.#{registered_target(ref, registry)}(*args) }"]
+          [fn_name, "->(*args) { #{registered_call(ref, registry)}(*args) }"]
         }.to_h
 
         return "" if fn_map.empty?
@@ -163,10 +163,16 @@ module Jade
           .sort_by { |c| required.index { |iface, _| iface == c.interface } || required.size }
       end
 
-      def registered_target(ref, registry)
+      def registered_call(ref, registry)
         case registry.lookup(ref)
-        in Symbol::Function => fn then FunctionCall.fn_target_name(fn, registry)
-        else ref.name
+        in Symbol::InteropFunction => port
+          "#{PortCodec.task_call(port, registry)}.call"
+
+        in Symbol::StdlibFunction(codegen:)
+          "#{codegen}.call"
+
+        in Symbol::Function => fn
+          "#{internal(fn.module_name)}.#{FunctionCall.fn_target_name(fn, registry)}"
         end
       end
 

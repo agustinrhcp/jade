@@ -14,8 +14,6 @@ module Jade
 
       native_type :Dict, Jade::Dict::Dict
 
-      implementation('Eq', 'Dict', '(==)' => 'dict_eq')
-
       function(:empty, {}, 'Dict(k, v)')
 
       function(
@@ -145,8 +143,6 @@ module Jade
       end
 
       default_importing('Dict')
-
-      function('dict_eq', { a: 'Dict(k, v)', b: 'Dict(k, v)' }, 'Bool')
     end
   end
 end

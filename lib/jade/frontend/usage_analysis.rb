@@ -121,15 +121,8 @@ module Jade
           walk(target, :as_value, entry, owner)
 
         in AST::Implementation(applied_type:, functions:, symbol:)
-          # `implements X with f: <lambda>` has no enclosing declaration,
-          # so the implementation itself owns what its functions call.
-          ReferenceIndex.key_for(symbol).then do |impl|
-            walk_type(applied_type, entry, impl) +
-              functions.flat_map { walk(it, :as_value, entry, impl) }
-          end
-
-        in AST::ImplementationFunction(fn:)
-          walk(fn, :as_value, entry, owner)
+          walk_type(applied_type, entry, ReferenceIndex.key_for(symbol)) +
+            functions.flat_map { walk_implementation_function(it, entry, symbol) }
 
         in AST::TypeDeclaration(variants:, symbol:)
           ReferenceIndex.key_for(symbol).then do |declared|
@@ -160,6 +153,19 @@ module Jade
           # MemberAccess are lowered away during semantic_analysis, so
           # the branches are defensive against partial ASTs.
           []
+        end
+      end
+
+      def walk_implementation_function(node, entry, implementation)
+        case node.fn
+        in AST::Lambda => fn
+          implementation
+            .functions
+            .fetch(node.name)
+            .then { walk(fn, :as_value, entry, ReferenceIndex.key_for(it)) }
+
+        in AST::VariableReference | AST::FunctionCall => fn
+          walk(fn, :as_value, entry, ReferenceIndex.key_for(implementation))
         end
       end
 

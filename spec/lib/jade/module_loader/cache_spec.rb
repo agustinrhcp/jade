@@ -199,6 +199,138 @@ module Jade
       expect { compile }.to raise_error(CompilationError, /cannot be derived/)
     end
 
+    it "recompiles a caller when an implementation's function becomes a port" do
+      leaf_with = ->(put) { <<~JADE }
+        module Leaf exposing (Box(..), Saves, save)
+
+        #{put}
+
+
+        struct Box = { v: String }
+
+
+        interface Saves(a) with
+          save : a -> Task(String, String)
+        end
+
+
+        implements Saves(Box) with
+          save: put
+        end
+      JADE
+
+      write('leaf', leaf_with.(<<~JADE.chomp))
+        def put(b: Box) -> Task(String, String)
+          Task.succeed(b.v)
+        end
+      JADE
+      write('root', <<~JADE)
+        module Root exposing (m)
+
+        import Leaf exposing (Box(..))
+
+
+        def m -> Task(String, String)
+          Leaf.save(Box("a"))
+        end
+      JADE
+      compile
+      before = cache_mtimes
+
+      write('leaf', leaf_with.(<<~JADE.chomp))
+        uses Kv with
+          put : Box -> Task(String, String)
+        end
+      JADE
+      compile
+
+      cache_mtimes
+        .reject { |file, mtime| before[file] == mtime }
+        .keys
+        .map { File.basename(it) }
+        .then { expect(it).to contain_exactly('Leaf.entry', 'Root.entry') }
+    end
+
+    it 'recompiles a module that compares a type it only sees through another' do
+      leaf_with = ->(implementation) { <<~JADE }
+        module Leaf exposing (P, new_p)
+
+        struct P = { v: Int }
+
+
+        #{implementation}
+
+
+        def new_p(n: Int) -> P
+          P(n)
+        end
+      JADE
+
+      write('leaf', leaf_with.(<<~JADE.chomp))
+        implements Eq(P) with
+          (==): (a, b) -> { a.v == b.v }
+        end
+      JADE
+      write('mid', <<~JADE)
+        module Mid exposing (mk)
+
+        import Leaf exposing (P)
+
+
+        def mk(n: Int) -> P
+          Leaf.new_p(n)
+        end
+      JADE
+      write('root', <<~JADE)
+        module Root exposing (m)
+
+        import Mid
+
+
+        def m -> Bool
+          Mid.mk(1) == Mid.mk(1)
+        end
+      JADE
+      compile
+      before = cache_mtimes
+
+      write('leaf', leaf_with.('').gsub(/\n{4,}/, "\n\n\n"))
+      compile
+
+      expect(cache_mtimes.fetch(File.join(cache, 'Root.entry')))
+        .not_to eq before.fetch(File.join(cache, 'Root.entry'))
+    end
+
+    it 'recompiles a caller when a generic function starts comparing' do
+      leaf_with = ->(body) { <<~JADE }
+        module Leaf exposing (same)
+
+        def same(x: a) -> Bool
+          #{body}
+        end
+      JADE
+
+      write('leaf', leaf_with.('True'))
+      write('root', <<~JADE)
+        module Root exposing (m)
+
+        import Leaf exposing (same)
+
+
+        def m -> Bool
+          same(1)
+        end
+      JADE
+      compile
+      before = cache_mtimes
+
+      write('leaf', leaf_with.('x == x'))
+      compile
+
+      expect(cache_mtimes.fetch(File.join(cache, 'Root.entry')))
+        .not_to eq before.fetch(File.join(cache, 'Root.entry'))
+    end
+
     it 'an entry compiled fresh and one restored from cache produce the same generated Ruby' do
       compile
       first = File.read(File.join(build, 'root.rb'))
