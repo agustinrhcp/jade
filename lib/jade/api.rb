@@ -243,10 +243,8 @@ module Jade
 
     def instances(&)
       registry
-        .implementations
-        .keys
+        .declared_implementations
         .select(&)
-        .uniq
         .sort
     end
   end

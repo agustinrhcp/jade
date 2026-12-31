@@ -42,7 +42,7 @@ module Jade
 
       with(
         modules: modules.merge(entry.name => entry),
-        implementations: implementations.merge(entry.implementations),
+        implementations: implementations.merge(usable_implementations(entry)),
       )
     end
 
@@ -82,6 +82,21 @@ module Jade
       in Symbol::TypeRef
         module_entry.types[name]
       end
+    end
+
+    def declared_implementations
+      modules
+        .each_value
+        .flat_map { it.implementations.keys }
+        .uniq
+    end
+
+    private
+
+    def usable_implementations(entry)
+      return {} if entry.diagnostics.any_errors?
+
+      entry.implementations
     end
   end
 

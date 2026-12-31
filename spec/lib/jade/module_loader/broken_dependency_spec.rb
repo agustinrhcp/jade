@@ -105,5 +105,71 @@ module Jade
         expect(diagnostics.keys).to include('Broken', 'AlsoBroken')
       end
     end
+
+    context 'when the broken module implements an interface it does not own' do
+      before do
+        write('shape', <<~JADE)
+          module Shape exposing (Shape(..))
+
+          struct Shape = {
+            size: Int
+          }
+        JADE
+
+        write('sized', <<~JADE)
+          module Sized exposing (Sized, size)
+
+          interface Sized(a) with
+            size : a -> Int
+          end
+        JADE
+
+        write('broken', <<~JADE)
+          module Broken exposing (one)
+
+          import Shape exposing (Shape(..))
+          import Sized exposing (Sized)
+
+
+          implements Sized(Shape) with
+            size: (s) -> { s.size }
+          end
+
+
+          def one -> Int
+            1
+          end
+        JADE
+
+        write('fine', <<~JADE)
+          module Fine exposing (measure)
+
+          import Shape exposing (Shape(..))
+          import Sized
+
+
+          def measure(s: Shape) -> Int
+            Sized.size(s)
+          end
+        JADE
+
+        write('user', <<~JADE)
+          module User exposing (go)
+
+          import Broken
+          import Fine
+
+
+          def go -> Int
+            Broken.one
+          end
+        JADE
+      end
+
+      it 'refuses the implementation, and does not lend it to a module that calls it' do
+        expect(diagnostics['Broken']).to include('only the owner of the interface or the type')
+        expect(diagnostics['Fine']).to include('No implementation of Sized.Sized for Shape')
+      end
+    end
   end
 end

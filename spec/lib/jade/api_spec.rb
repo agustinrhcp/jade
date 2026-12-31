@@ -188,6 +188,34 @@ module Jade
           .to include('Ledger.Entry.post')
       end
 
+      it 'reports the implementations of a module that has an error' do
+        File.write(File.join(root, 'lib', 'shape.jd'), <<~JADE)
+          module Shape exposing (Shape(..), Sized, size)
+
+          struct Shape = {
+            edge: Int
+          }
+
+
+          interface Sized(a) with
+            size : a -> Int
+          end
+
+
+          implements Sized(Shape) with
+            size: (s) -> { s.edge }
+          end
+
+
+          def broken -> Int
+            "not an int"
+          end
+        JADE
+
+        expect(api.lookup('Shape.Shape')[:implements]).to eql ['Shape.Sized']
+        expect(api.lookup('Shape.Sized')[:implemented_by]).to eql ['Shape.Shape']
+      end
+
       it 'names a module it could not load rather than dropping it silently' do
         File.write(File.join(root, 'lib/broken.jd'), 'module Broken exposing (')
 
