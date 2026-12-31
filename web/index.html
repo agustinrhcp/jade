@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jade — a functional compilation layer for Ruby</title>
-<meta name="description" content="A statically typed functional language that compiles to readable Ruby. Per-module, one gem, and the compiled Ruby is yours.">
+<meta name="color-scheme" content="dark">
+<title>Jade: a functional language that compiles to Ruby</title>
+<meta name="description" content="A statically typed functional language that compiles to readable Ruby. Add it to a Ruby app one file at a time.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,14 +25,36 @@
 <main>
 
 <section class="wrap hero">
-  <h1>A functional compilation layer for the Ruby you already have.</h1>
-  <p class="lede">Write the parts that deserve types in a statically typed functional
-    language. Compile them to Ruby you'd have written yourself, and call them from
-    the app you already have.</p>
-  <p class="kicker">one gem · per-module · the compiled Ruby is yours</p>
+  <h1>A typed functional language for the Ruby app you already have.</h1>
+  <p class="lede">Write the parts you want types for in Jade. It compiles them to
+    readable Ruby, and the rest of your app calls them like any other module.</p>
+  <p class="kicker">one gem · one file at a time · you keep the compiled Ruby</p>
   <div class="cta">
     <a class="btn" href="#docs">Read the tour</a>
     <a href="#diptych">See it compile ↓</a>
+  </div>
+  <p class="early"><span>Early and experimental.</span> Being tried out on small projects.</p>
+  <div id="wall" role="group" aria-label="Files in your app. Pressed means Jade.">
+    <p class="invite">Say your app runs a jade workshop. Touch a file to turn it into Jade.</p>
+    <div class="course">
+      <button type="button" style="--w: 3" aria-pressed="false">quarry.rb</button>
+      <button type="button" style="--w: 4" aria-pressed="true">steps.jd</button>
+      <button type="button" style="--w: 3" aria-pressed="false">carving.rb</button>
+      <button type="button" style="--w: 2" aria-pressed="false">saw.rb</button>
+    </div>
+    <div class="course">
+      <button type="button" style="--w: 2" aria-pressed="false">stones.rb</button>
+      <button type="button" style="--w: 4" aria-pressed="false">engraving.rb</button>
+      <button type="button" style="--w: 3" aria-pressed="false">blanks.rb</button>
+      <button type="button" style="--w: 4" aria-pressed="true">polishing.jd</button>
+    </div>
+    <div class="course">
+      <button type="button" style="--w: 4" aria-pressed="false">grinding.rb</button>
+      <button type="button" style="--w: 3" aria-pressed="false">drilling.rb</button>
+      <button type="button" style="--w: 3" aria-pressed="false">tools.rb</button>
+      <button type="button" style="--w: 2" aria-pressed="false">wax.rb</button>
+    </div>
+    <p data-count role="status"></p>
   </div>
 </section>
 
@@ -45,100 +68,100 @@
   <div class="panes">
     <div class="ex" id="ex-0" role="tabpanel" aria-labelledby="tab-0">
       <div class="pane">
-        <div class="chrome">shapes.jd<span class="hint">editable</span></div>
+        <div class="chrome">steps.jd<span class="hint">editable</span></div>
         <div class="editor">
           <pre class="code" data-mirror aria-hidden="true"></pre>
-          <textarea class="code" data-src="shapes" spellcheck="false" autocapitalize="off"
-            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Shapes exposing (area, describe)
+          <textarea class="code" data-src="steps" spellcheck="false" autocapitalize="off"
+            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Steps exposing (describe, minutes)
 
-type Shape
-  = Circle(Float)
-  | Rectangle(Float, Float)
+type Step
+  = Grind(Int)
+  | Polish(Int, Int)
 
 
-def area(shape: Shape) -&gt; Float
-  case shape
-  in Circle(r) then 3.14159 * r * r
-  in Rectangle(w, h) then w * h
+def minutes(step: Step) -&gt; Int
+  case step
+  in Grind(grams) then grams * 2
+  in Polish(grams, passes) then grams * passes
   end
 end
 
 
-def describe(shape: Shape) -&gt; String
-  case shape
-  in Circle(_) then "circle"
-  in Rectangle(_, _) then "rectangle"
+def describe(step: Step) -&gt; String
+  case step
+  in Grind(_) then "grind"
+  in Polish(_, _) then "polish"
   end
 end</textarea>
         </div>
       </div>
       <div class="pane">
-        <div class="chrome">shapes.rb</div>
-        <div class="scroll"><pre class="code" data-hl="code" data-gen="shapes.rb">module Shapes
+        <div class="chrome">steps.rb</div>
+        <div class="scroll"><pre class="code" data-hl="code" data-gen="steps.rb">module Steps
   extend self
 
-  Circle = Data.define(:_1) do
-    def circle?; true; end
-    def rectangle?; false; end
+  Grind = Data.define(:_1) do
+    def grind?; true; end
+    def polish?; false; end
   end
 
-  Rectangle = Data.define(:_1, :_2) do
-    def circle?; false; end
-    def rectangle?; true; end
+  Polish = Data.define(:_1, :_2) do
+    def grind?; false; end
+    def polish?; true; end
   end
 
   module Internal
     extend self
 
-    def area(shape)
-      case shape
-      when ::Shapes::Circle then
-        r = shape._1
-        ((3.14159 * r) * r)
-      when ::Shapes::Rectangle then
-        w = shape._1
-        h = shape._2
-        (w * h)
-      else ::Kernel.raise ::NoMatchingPatternError, shape.inspect
+    def minutes(step)
+      case step
+      when ::Steps::Grind then
+        grams = step._1
+        (grams * 2)
+      when ::Steps::Polish then
+        grams = step._1
+        passes = step._2
+        (grams * passes)
+      else ::Kernel.raise ::NoMatchingPatternError, step.inspect
       end
     end
 
-    def describe(shape)
-      case shape
-      when ::Shapes::Circle then "circle"
-      when ::Shapes::Rectangle then "rectangle"
-      else ::Kernel.raise ::NoMatchingPatternError, shape.inspect
+    def describe(step)
+      case step
+      when ::Steps::Grind then "grind"
+      when ::Steps::Polish then "polish"
+      else ::Kernel.raise ::NoMatchingPatternError, step.inspect
       end
     end
   end
 
-  def self.area(*)
-    raise Jade::Interop::NotExposed.new(module_name: "Shapes", function_name: :area, hint: "argument 1 of type Shape has no Decodable instance")
+  def self.minutes(*)
+    raise Jade::Interop::NotExposed.new(module_name: "Steps", function_name: :minutes, hint: "argument 1 of type Step has no Decodable instance")
   end
 
   def self.describe(*)
-    raise Jade::Interop::NotExposed.new(module_name: "Shapes", function_name: :describe, hint: "argument 1 of type Shape has no Decodable instance")
+    raise Jade::Interop::NotExposed.new(module_name: "Steps", function_name: :describe, hint: "argument 1 of type Step has no Decodable instance")
   end
 end</pre></div>
       </div>
     </div>
     <div class="ex" id="ex-1" role="tabpanel" aria-labelledby="tab-1" hidden>
       <div class="pane">
-        <div class="chrome">pipelines.jd<span class="hint">editable</span></div>
+        <div class="chrome">polishing.jd<span class="hint">editable</span></div>
         <div class="editor">
           <pre class="code" data-mirror aria-hidden="true"></pre>
-          <textarea class="code" data-src="pipelines" spellcheck="false" autocapitalize="off"
-            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Pipelines exposing (greet, shout)
+          <textarea class="code" data-src="polishing" spellcheck="false" autocapitalize="off"
+            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Polishing exposing (engrave, finish)
 
-def greet(name: Maybe(String)) -&gt; String
-  case name
-  in Just(known) then "Hello, " ++ known
-  in Nothing then "Hello, stranger"
+def finish(grit: Maybe(String)) -&gt; String
+  case grit
+  in Just(paper) then "Polished with " ++ paper
+  in Nothing then "Left rough"
   end
 end
 
 
-def shout(words: List(String)) -&gt; String
+def engrave(words: List(String)) -&gt; String
   words
     |&gt; List.map(String.to_upper)
     |&gt; String.join(" ")
@@ -146,37 +169,37 @@ end</textarea>
         </div>
       </div>
       <div class="pane">
-        <div class="chrome">pipelines.rb</div>
-        <div class="scroll"><pre class="code" data-hl="code" data-gen="pipelines.rb">module Pipelines
+        <div class="chrome">polishing.rb</div>
+        <div class="scroll"><pre class="code" data-hl="code" data-gen="polishing.rb">module Polishing
   extend self
 
   module Internal
     extend self
 
-    def greet(name)
-      case name
+    def finish(grit)
+      case grit
       when ::Jade::Maybe::Just then
-        known = name._1
-        ("Hello, " + known)
-      when ::Jade::Maybe::Nothing then "Hello, stranger"
-      else ::Kernel.raise ::NoMatchingPatternError, name.inspect
+        paper = grit._1
+        ("Polished with " + paper)
+      when ::Jade::Maybe::Nothing then "Left rough"
+      else ::Kernel.raise ::NoMatchingPatternError, grit.inspect
       end
     end
 
-    def shout(words)
+    def engrave(words)
       words.map(&amp;Jade::Runtime.intr('String.to_upper')).join(" ")
     end
   end
 
-  def self.greet(name)
-    Internal.greet(
-      name.then { it.nil? ? Jade::Maybe::Nothing[] : Jade::Maybe::Just[Jade::Interop::Boundary.string("String", it, "Pipelines.greet(name)")] },
+  def self.finish(grit)
+    Internal.finish(
+      grit.then { |value| value.nil? ? Jade::Maybe::Nothing[] : Jade::Maybe::Just[Jade::Interop::Boundary.string("String", value, "Polishing.finish(grit)")] },
     )
   end
 
-  def self.shout(words)
-    Internal.shout(
-      Jade::Interop::Boundary.list_of(::String, "List(String)", words, "Pipelines.shout(words)"),
+  def self.engrave(words)
+    Internal.engrave(
+      Jade::Interop::Boundary.list_of(::String, "List(String)", words, "Polishing.engrave(words)"),
     )
   end
 end</pre></div>
@@ -184,84 +207,85 @@ end</pre></div>
     </div>
     <div class="ex" id="ex-2" role="tabpanel" aria-labelledby="tab-2" hidden>
       <div class="pane">
-        <div class="chrome">records.jd<span class="hint">editable</span></div>
+        <div class="chrome">stones.jd<span class="hint">editable</span></div>
         <div class="editor">
           <pre class="code" data-mirror aria-hidden="true"></pre>
-          <textarea class="code" data-src="records" spellcheck="false" autocapitalize="off"
-            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Records exposing (birthday)
+          <textarea class="code" data-src="stones" spellcheck="false" autocapitalize="off"
+            autocorrect="off" autocomplete="off" aria-label="Jade source, editable">module Stones exposing (carve)
 
-struct Person = {
+struct Stone = {
   name: String,
-  age: Int,
-  email: String
+  grams: Int,
+  origin: String
 }
 
 
-def birthday(person: Person) -&gt; Person
-  { person | age: person.age + 1 }
+def carve(stone: Stone) -&gt; Stone
+  { stone | grams: stone.grams - 1 }
 end</textarea>
         </div>
       </div>
       <div class="pane">
-        <div class="chrome">records.rb</div>
-        <div class="scroll"><pre class="code" data-hl="code" data-gen="records.rb">module Records
+        <div class="chrome">stones.rb</div>
+        <div class="scroll"><pre class="code" data-hl="code" data-gen="stones.rb">module Stones
   extend self
 
-  Person = Data.define(:name, :age, :email)
+  Stone = Data.define(:name, :grams, :origin)
 
   module Internal
     extend self
 
-    def birthday(person)
-      person.with(age: (person.age + 1))
+    def carve(stone)
+      stone.with(grams: (stone.grams - 1))
     end
   end
 
-  def self.decode_person(value)
-    Jade::Interop::Boundary.hash("Person", value).then do |h|
-      ::Records::Person[
+  def self.decode_Stones__Stone(value)
+    Jade::Interop::Boundary.hash("Stone", value).then do |h|
+      ::Stones::Stone[
         Jade::Interop::Boundary.string("String", h["name"], ".name"),
-        Jade::Interop::Boundary.integer("Int", h["age"], ".age"),
-        Jade::Interop::Boundary.string("String", h["email"], ".email"),
+        Jade::Interop::Boundary.integer("Int", h["grams"], ".grams"),
+        Jade::Interop::Boundary.string("String", h["origin"], ".origin"),
       ]
     rescue Jade::Interop::DecodeError =&gt; e
-      raise Jade::Interop::Boundary.blame(e, h, "Person")
+      raise Jade::Interop::Boundary.blame(e, h, "Stone")
     end
   end
 
-  def self.encode_person(p)
-    { "name" =&gt; p.name, "age" =&gt; p.age, "email" =&gt; p.email }
+  def self.encode_Stones__Stone(p)
+    { "name" =&gt; p.name, "grams" =&gt; p.grams, "origin" =&gt; p.origin }
   end
 
-  def self.birthday(person)
-    encode_person(Internal.birthday(
-      Jade::Interop::Boundary.at("Records.birthday(person)") { decode_person(person) },
+  def self.carve(stone)
+    encode_Stones__Stone(Internal.carve(
+      Jade::Interop::Boundary.at("Stones.carve(stone)") { decode_Stones__Stone(stone) },
     ))
   end
 end</pre></div>
       </div>
     </div>
   </div>
-  <p class="status" data-status>Edit the Jade on the left — it compiles in your browser.</p>
+  <p class="status" data-status>Edit the Jade and it compiles here, in your browser.</p>
 </section>
 
 <section class="band">
   <div class="wrap">
-    <h2 class="h2 narrow">Four things the compiler guarantees.</h2>
+    <h2 class="h2 narrow">Four things you get from the compiler.</h2>
     <div class="grid-2 tiles">
       <div class="tile">
         <div class="label">Absence</div>
-        <h3>Maybe instead of nil</h3>
-        <p>Absence is a type, and errors are values. No <code>NoMethodError</code> on nil, ever.</p>
-        <div class="pane flat"><pre class="code sm" data-hl="code">def withdraw(balance: Int, amount: Int) -> Result(Int, String)
-  amount > balance ? Err("insufficient funds") : Ok(balance - amount)
+        <h3>No surprise nils</h3>
+        <p>A value that might be missing is a <code>Maybe</code>, and a step that can
+          fail returns a <code>Result</code>. The compiler makes you handle both.</p>
+        <div class="pane flat"><pre class="code sm" data-hl="code">def saw(block: Int, wanted: Int) -> Result(Int, String)
+  wanted > block ? Err("the block is too small") : Ok(block - wanted)
 end</pre></div>
       </div>
       <div class="tile">
         <div class="label">Inference</div>
-        <h3>Inference, not annotation</h3>
-        <p>Annotate the signature; the compiler works out the rest.</p>
-        <div class="pane flat"><pre class="code sm" data-hl="code">def shout(words: List(String)) -> String
+        <h3>Types are worked out for you</h3>
+        <p>You write the types in the signature. The compiler works out everything inside.</p>
+        <div class="pane flat"><pre class="code sm" data-hl="code">def engrave(words: List(String)) -> String
   words
     |> List.map(String.to_upper)
     |> String.join(" ")
@@ -269,20 +293,20 @@ end</pre></div>
       </div>
       <div class="tile">
         <div class="label">Records</div>
-        <h3>Records, updated structurally</h3>
-        <p>Field access and update are expressions, and the result keeps its type.</p>
-        <div class="pane flat"><pre class="code sm" data-hl="code">def birthday(user: User) -> User
-  { user | age: user.age + 1 }
+        <h3>Updating makes a copy</h3>
+        <p>Changing a field gives you a new record of the same type. The original stays as it was.</p>
+        <div class="pane flat"><pre class="code sm" data-hl="code">def carve(stone: Stone) -> Stone
+  { stone | grams: stone.grams - 1 }
 end</pre></div>
       </div>
       <div class="tile">
         <div class="label">Deriving</div>
-        <h3>Instances derive</h3>
-        <p><code>Eq</code>, <code>Show</code>, <code>Encodable</code> and <code>Decodable</code>
-          come free for structs and unions.</p>
-        <div class="pane flat"><pre class="code sm" data-hl="code">struct User = {
+        <h3>The basics are written for you</h3>
+        <p>You can compare, print and turn a struct into JSON and back without writing
+          any code for it.</p>
+        <div class="pane flat"><pre class="code sm" data-hl="code">struct Stone = {
   name: String,
-  age: Int
+  grams: Int
 }</pre></div>
       </div>
     </div>
@@ -290,147 +314,343 @@ end</pre></div>
 </section>
 
 <section class="band sunk">
-  <div class="wrap grid-2 gap-lg">
-    <div class="col-narrow">
-      <h2 class="h2 sm">Add a variant, and every <code>case</code> that forgot it stops compiling.</h2>
-      <p class="muted">The check is structural — the compiler names the cases you're missing,
-        not just the line.</p>
+  <div class="wrap">
+    <h2 class="h2">Forget a case and it won't compile.</h2>
+    <p class="muted measure">Every piece starts as a disc, a slab or a wedge of jade, and
+      <code>face</code>, the area you get to carve, has to handle all three. Touch a blank to take out
+      its branch or put it back.</p>
+    <div class="toy" id="cases">
+      <div class="stones" data-stones></div>
+      <div class="toy-panes">
+        <div><div class="chrome">blanks.jd</div><pre class="code" data-source tabindex="0" role="region" aria-label="Jade source"></pre></div>
+        <div><div class="chrome"><span data-file></span><span class="verdict" data-verdict role="status"></span></div>
+          <pre class="code" data-output tabindex="0" role="region" aria-label="Output"></pre></div>
+      </div>
     </div>
-    <div class="pane">
-      <div class="chrome">$ jade check shapes.jd</div>
-      <div class="scroll x"><pre class="code" data-hl="error">error: Pattern match is not exhaustive. Missing cases:
-  Triangle(_, _, _)
-   --> shapes.jd:10:3
-   |
-10 |   case shape
-   |   ^^^^^^^^^^
-11 |   in Circle(_) then "circle"
-12 |   in Rectangle(_, _) then "rectangle"
-13 |   end
-   | ^^^^^ non-exhaustive pattern match
-   |
-
-1 error in .</pre></div>
-    </div>
+    <script type="application/json" data-toy="cases">{
+  "source": "module Blanks exposing (face)\n\ntype Blank\n  = Disc(Float)\n  | Slab(Float, Float)\n  | Wedge(Float, Float)\n\n\ndef face(blank: Blank) -> Float\n  case blank\n  in Disc(r) then 3.14 * r * r\n  in Slab(w, h) then w * h\n  in Wedge(b, h) then b * h / 2.0\n  end\nend\n",
+  "branches": {
+    "Disc": "  in Disc(r) then 3.14 * r * r\n",
+    "Slab": "  in Slab(w, h) then w * h\n",
+    "Wedge": "  in Wedge(b, h) then b * h / 2.0\n"
+  },
+  "results": {
+    "": "def face(blank)\n  case blank\n  when ::Blanks::Disc then\n    r = blank._1\n    ((3.14 * r) * r)\n  when ::Blanks::Slab then\n    w = blank._1\n    h = blank._2\n    (w * h)\n  when ::Blanks::Wedge then\n    b = blank._1\n    h = blank._2\n    ((b * h) / 2.0)\n  else ::Kernel.raise ::NoMatchingPatternError, blank.inspect\n  end\nend",
+    "Disc": "error: Pattern match is not exhaustive. Missing cases:\n  Disc(_)\n   --> blanks.jd:10:3\n   |\n10 |   case blank\n   |   ^^^^^^^^^^\n11 |   in Slab(w, h) then w * h\n12 |   in Wedge(b, h) then b * h / 2.0\n13 |   end\n   | ^^^^^ non-exhaustive pattern match\n   |",
+    "Slab": "error: Pattern match is not exhaustive. Missing cases:\n  Slab(_, _)\n   --> blanks.jd:10:3\n   |\n10 |   case blank\n   |   ^^^^^^^^^^\n11 |   in Disc(r) then 3.14 * r * r\n12 |   in Wedge(b, h) then b * h / 2.0\n13 |   end\n   | ^^^^^ non-exhaustive pattern match\n   |",
+    "Wedge": "error: Pattern match is not exhaustive. Missing cases:\n  Wedge(_, _)\n   --> blanks.jd:10:3\n   |\n10 |   case blank\n   |   ^^^^^^^^^^\n11 |   in Disc(r) then 3.14 * r * r\n12 |   in Slab(w, h) then w * h\n13 |   end\n   | ^^^^^ non-exhaustive pattern match\n   |",
+    "Disc,Slab": "error: Pattern match is not exhaustive. Missing cases:\n  Disc(_)\n  Slab(_, _)\n   --> blanks.jd:10:3\n   |\n10 |   case blank\n   |   ^^^^^^^^^^\n11 |   in Wedge(b, h) then b * h / 2.0\n12 |   end\n   | ^^^^^ non-exhaustive pattern match\n   |",
+    "Disc,Wedge": "error: Pattern match is not exhaustive. Missing cases:\n  Disc(_)\n  Wedge(_, _)\n   --> blanks.jd:10:3\n   |\n10 |   case blank\n   |   ^^^^^^^^^^\n11 |   in Slab(w, h) then w * h\n12 |   end\n   | ^^^^^ non-exhaustive pattern match\n   |",
+    "Slab,Wedge": "error: Pattern match is not exhaustive. Missing cases:\n  Slab(_, _)\n  Wedge(_, _)\n   --> blanks.jd:10:3\n   |\n10 |   case blank\n   |   ^^^^^^^^^^\n11 |   in Disc(r) then 3.14 * r * r\n12 |   end\n   | ^^^^^ non-exhaustive pattern match\n   |"
+  }
+}</script>
   </div>
 </section>
 
 <section class="band">
   <div class="wrap">
-    <h2 class="h2 narrow">Nothing reaches the outside world without saying so.</h2>
-    <p class="muted measure">Jade has no implicit side effects. Every call out to Ruby is
-      declared in a <code>uses</code> block, takes a <code>Task</code> return type, and
-      doesn't run until something runs it — so a function's signature tells you whether
-      it does IO.</p>
-    <div class="grid-3">
+    <h2 class="h2 narrow">Side effects show up in the signature.</h2>
+    <p class="muted measure">When Jade needs Ruby to do something, like start a saw, you declare
+      it in a <code>uses</code> block and it returns a <code>Task</code>. A task is a
+      description of the work. Nothing happens until you run it.</p>
+    <p class="muted measure mt-sm">A jade saw needs running water. Touch each stone to call
+      <code>halve</code> in a different way, then turn the water off and see what changes.</p>
+    <div class="toy" id="effects">
+      <div class="stones four" data-stones></div>
+      <pre class="code" data-output tabindex="0" role="region" aria-label="Output"></pre>
+    </div>
+    <script type="application/json" data-toy="effects">{
+  "on": {
+    "Carving::Internal.halve": {
+      "state": "marked"
+    },
+    "Carving.halve": {
+      "state": "ok",
+      "value": "[\"ok\", 60]"
+    },
+    "Carving.halve!": {
+      "state": "ok",
+      "value": "60"
+    }
+  },
+  "off": {
+    "Carving::Internal.halve": {
+      "state": "marked"
+    },
+    "Carving.halve": {
+      "state": "err",
+      "value": "[\"err\", \"no water\"]"
+    },
+    "Carving.halve!": {
+      "state": "raised",
+      "error": "Jade::Interop::TaskError",
+      "message": "Task returned an error: \"no water\""
+    }
+  }
+}</script>
+    <div class="grid-2 mt">
       <div>
         <div class="caption">declare it in Jade</div>
-        <div class="pane flat"><pre class="code sm" data-hl="code">uses Mailer with
-  deliver : String -> Task(Bool, String)
+        <div class="pane flat"><pre class="code sm" data-hl="code" data-file="carving.jd">module Carving exposing (halve)
+
+uses Saw with
+  cut : Int -&gt; Task(Int, String)
 end
 
 
-def run(email: String) -> Task(Bool, String)
-  deliver(email)
+def halve(grams: Int) -&gt; Task(Int, String)
+  cut(grams)
 end</pre></div>
       </div>
       <div>
         <div class="caption">implement it in Ruby</div>
-        <div class="pane flat"><pre class="code sm" data-hl="code">module Mailer
+        <div class="pane flat"><pre class="code sm" data-hl="code" data-file="saw.rb">module Saw
   extend Jade::Port
 
-  task :deliver do |t, email|
-    t.ok(Mail.welcome(email).deliver)
+  task :cut do |t, grams|
+    t.ok(Blade.cut(grams))
+  rescue Blade::Dry =&gt; e
+    t.err(e.message)
   end
 end</pre></div>
       </div>
-      <div>
-        <div class="caption">nothing runs until you run it</div>
-        <div class="pane flat"><pre class="code sm" data-hl="code">task = Signup::Internal.run('ada@example.com')  # nothing has happened
-task.run                                        # => Ok(true)
-
-Signup.run('ada@example.com')                   # => ["ok", true]
-Signup.run!('ada@example.com')                  # => true, raises on err</pre></div>
-      </div>
     </div>
-    <p class="muted measure mt">Because effects are values, tests stub them without touching
-      the network — there are RSpec matchers for it.</p>
+    <p class="muted measure mt">In tests you can replace the saw with a stub. Jade comes with RSpec
+      matchers for that.</p>
   </div>
 </section>
 
 <section class="band sunk">
   <div class="wrap">
-    <h2 class="h2">A typed edge, not a leaky one.</h2>
-    <p class="muted measure">Arguments are decoded on the way in and encoded on the way out.
-      Ruby sees ordinary hashes, strings and numbers — never Jade's internal
-      representation — and Jade never sees a value that didn't typecheck.</p>
-    <div class="grid-2">
-      <div>
-        <div class="caption">generated, not hand-written</div>
-        <div class="pane flat"><pre class="code sm" data-hl="code">def self.decode_person(value)
-  Jade::Interop::Boundary.hash("Person", value).then do |h|
-    ::Records::Person[
-      Jade::Interop::Boundary.string("String", h["name"]),
-      Jade::Interop::Boundary.integer("Int", h["age"]),
-      Jade::Interop::Boundary.string("String", h["email"]),
-    ]
-  end
-end
-
-def self.encode_person(p)
-  { "name" => p.name, "age" => p.age, "email" => p.email }
-end</pre></div>
-      </div>
-      <div>
-        <div class="caption">when Ruby lies</div>
-        <div class="pane flat"><pre class="code sm" data-hl="lies">task :raw_fetch do |t, id|
-  t.ok({ name: "Paul" })   # oops — missing :id
-end
-
-Users.fetch(1)
-# => raises Jade::Interop::DecodeError:
-#    Port returned a value that failed to decode at value:
-#    missing field `id` ({name: "Paul"})</pre></div>
+    <h2 class="h2">Ruby values are checked on the way in.</h2>
+    <p class="muted measure">You call Jade with ordinary hashes, strings and numbers, and you get
+      the same back. If an argument has the wrong type, the call raises before any Jade
+      code runs.</p>
+    <p class="muted measure mt-sm">Each stone reaches the bench with tags written in Ruby.
+      Touch a tag to change what it says, or to tear it off.</p>
+    <div class="toy" id="edge">
+      <div class="stones four" data-stones></div>
+      <div class="toy-panes">
+        <div><div class="chrome">stones.jd</div><pre class="code" data-source tabindex="0" role="region" aria-label="Jade source"></pre></div>
+        <div><div class="chrome"><span>your Ruby</span><span class="verdict" data-verdict role="status"></span></div>
+          <pre class="code" data-output tabindex="0" role="region" aria-label="Output"></pre></div>
       </div>
     </div>
-    <p class="muted measure-wide mt">A port returning the wrong shape is a bug, not a runtime
-      condition — the boundary raises rather than pass a malformed value inward.</p>
-    <p class="muted measure-wide mt">Not every function can cross. A function is callable
-      from Ruby only when all of its parameters are <code>Decodable</code> and its return
-      type is <code>Encodable</code> — one that isn't still compiles, and its
-      <code>Internal</code> form still works, but the public method raises
-      <code>NotExposed</code> naming the type that disqualified it. That's what the
-      collapsed wrappers under the diptych are.</p>
-    <p class="muted measure mt">For JSON that isn't a boundary crossing,
-      <a href="https://github.com/agustinrhcp/jade/blob/master/docs/json.md">Decode</a> and
-      <a href="https://github.com/agustinrhcp/jade/blob/master/docs/json.md">Encode</a> are
-      ordinary composable pipelines, and both auto-derive for structs.</p>
+    <script type="application/json" data-toy="edge">{
+  "source": "module Stones exposing (carve)\n\nstruct Stone = {\n  name: String,\n  grams: Int,\n  origin: String\n}\n\n\ndef carve(stone: Stone) -> Stone\n  { stone | grams: stone.grams - 1 }\nend\n",
+  "tags": {
+    "name": {
+      "right": "\"River\"",
+      "wrong": "42"
+    },
+    "grams": {
+      "right": "120",
+      "wrong": "\"120\""
+    },
+    "origin": {
+      "right": "\"Hotan\"",
+      "wrong": "true"
+    }
+  },
+  "results": {
+    "right,right,right": {
+      "call": "Stones.carve({\"name\" => \"River\", \"grams\" => 120, \"origin\" => \"Hotan\"})",
+      "state": "ok",
+      "value": "{\"name\" => \"River\", \"grams\" => 119, \"origin\" => \"Hotan\"}"
+    },
+    "right,right,wrong": {
+      "call": "Stones.carve({\"name\" => \"River\", \"grams\" => 120, \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).origin: expected String, got Bool (true)"
+    },
+    "right,right,missing": {
+      "call": "Stones.carve({\"name\" => \"River\", \"grams\" => 120})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).origin: missing field `origin`"
+    },
+    "right,wrong,right": {
+      "call": "Stones.carve({\"name\" => \"River\", \"grams\" => \"120\", \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).grams: expected Int, got String (\"120\")"
+    },
+    "right,wrong,wrong": {
+      "call": "Stones.carve({\"name\" => \"River\", \"grams\" => \"120\", \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).grams: expected Int, got String (\"120\")"
+    },
+    "right,wrong,missing": {
+      "call": "Stones.carve({\"name\" => \"River\", \"grams\" => \"120\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).grams: expected Int, got String (\"120\")"
+    },
+    "right,missing,right": {
+      "call": "Stones.carve({\"name\" => \"River\", \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).grams: missing field `grams`"
+    },
+    "right,missing,wrong": {
+      "call": "Stones.carve({\"name\" => \"River\", \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).grams: missing field `grams`"
+    },
+    "right,missing,missing": {
+      "call": "Stones.carve({\"name\" => \"River\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).grams: missing field `grams`"
+    },
+    "wrong,right,right": {
+      "call": "Stones.carve({\"name\" => 42, \"grams\" => 120, \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,right,wrong": {
+      "call": "Stones.carve({\"name\" => 42, \"grams\" => 120, \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,right,missing": {
+      "call": "Stones.carve({\"name\" => 42, \"grams\" => 120})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,wrong,right": {
+      "call": "Stones.carve({\"name\" => 42, \"grams\" => \"120\", \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,wrong,wrong": {
+      "call": "Stones.carve({\"name\" => 42, \"grams\" => \"120\", \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,wrong,missing": {
+      "call": "Stones.carve({\"name\" => 42, \"grams\" => \"120\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,missing,right": {
+      "call": "Stones.carve({\"name\" => 42, \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,missing,wrong": {
+      "call": "Stones.carve({\"name\" => 42, \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "wrong,missing,missing": {
+      "call": "Stones.carve({\"name\" => 42})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: expected String, got Int (42)"
+    },
+    "missing,right,right": {
+      "call": "Stones.carve({\"grams\" => 120, \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,right,wrong": {
+      "call": "Stones.carve({\"grams\" => 120, \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,right,missing": {
+      "call": "Stones.carve({\"grams\" => 120})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,wrong,right": {
+      "call": "Stones.carve({\"grams\" => \"120\", \"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,wrong,wrong": {
+      "call": "Stones.carve({\"grams\" => \"120\", \"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,wrong,missing": {
+      "call": "Stones.carve({\"grams\" => \"120\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,missing,right": {
+      "call": "Stones.carve({\"origin\" => \"Hotan\"})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,missing,wrong": {
+      "call": "Stones.carve({\"origin\" => true})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    },
+    "missing,missing,missing": {
+      "call": "Stones.carve({})",
+      "state": "raised",
+      "error": "Jade::Interop::DecodeError",
+      "message": "Stones.carve(stone).name: missing field `name`"
+    }
+  }
+}</script>
+    <p class="muted measure-wide mt">What your Ruby code returns to Jade is checked the same way, and
+      raises if it has the wrong type.</p>
+    <p class="muted measure-wide mt">Some functions can't be called from Ruby. Jade has to
+      know how to read every argument and how to write the result, and it can't do that for
+      a function passed as an argument, for example. The module still compiles, and calling
+      that function from Ruby raises <code>NotExposed</code> with the type that caused
+      it.</p>
+    <p class="muted measure mt">To read or write JSON inside Jade, see
+      <a href="https://github.com/agustinrhcp/jade/blob/master/docs/json.md">Decode and Encode</a>.</p>
   </div>
 </section>
 
 <section class="band">
   <div class="wrap">
-    <h2 class="h2">It goes in the app you already have.</h2>
+    <h2 class="h2">Adding it to your app.</h2>
     <div class="layer">
       <div class="item">
-        <h3>Per module.</h3>
-        <p>Point Jade at a source root and <code>require</code> modules by name. Each
-          <code>.jd</code> compiles to <code>.jade/build/&lt;module&gt;.rb</code> on first
-          require, and only when the source changed. There is no "Jade app."</p>
+        <h3>One file at a time.</h3>
+        <p>Tell Jade which folder your <code>.jd</code> files are in and <code>require</code>
+          them by name. A file compiles the first time you require it, and again when it
+          changes.</p>
       </div>
       <div class="item">
-        <h3>Ordinary constants on the Ruby side.</h3>
-        <p>A compiled module is a module. <code>Signup.run(email)</code> is just a method
-          call — nothing to boot, no context to thread.</p>
+        <h3>Called like any Ruby module.</h3>
+        <p><code>Carving.halve(grams)</code> is a normal method call from a controller, a
+          job or a console.</p>
       </div>
       <div class="item">
         <h3>One gem.</h3>
-        <p><code>jade-lang</code>, which depends on <code>base64</code> and nothing else.</p>
+        <p>You install <code>jade-lang</code>. Its only dependency is <code>base64</code>.</p>
       </div>
       <div class="item last">
-        <h3>You can leave.</h3>
-        <p>The compiled Ruby is the deliverable — readable, in your tree, under your version
-          control. Drop the gem and you keep the output.</p>
+        <h3>You can stop using it.</h3>
+        <p><code>jade eject</code> writes your project out as plain Ruby that runs without
+          the gem.</p>
       </div>
     </div>
   </div>
@@ -438,13 +658,13 @@ Users.fetch(1)
 
 <section class="band" id="tooling">
   <div class="wrap">
-    <h2 class="h2">The whole toolchain is one command.</h2>
+    <h2 class="h2">One command for all the tools.</h2>
     <div class="grid-2 gap-lg">
       <div class="stack">
-        <div class="pane flat"><pre class="code" data-hl="cli">jade check [file...]      # type-check; exits 1 on errors, generates nothing
+        <div class="pane flat"><pre class="code" data-hl="cli">jade check [file...]      # type-check without compiling
 jade fmt [-i|-c] [file]   # format .jd source (stdin or file)
 jade lsp                  # language server over stdio
-jade q hover FILE:L:C     # headless JSON queries — hover/defn/refs/symbols</pre></div>
+jade q hover FILE:L:C     # ask about types, definitions and uses, as JSON</pre></div>
         <div class="pane flat"><pre class="code" data-hl="json">$ jade q api List.fold
 {
   "name": "fold",
@@ -456,16 +676,15 @@ jade q hover FILE:L:C     # headless JSON queries — hover/defn/refs/symbols</p
       <div class="stack prose">
         <div>
           <h3 class="h3">In your editor.</h3>
-          <p class="muted">A language server ships in the box — type errors, inferred types,
-            jump-to-definition in anything that speaks LSP. <code>jade fmt</code> is
-            deterministic and idempotent; wire it to a pre-commit hook.</p>
+          <p class="muted">The language server shows type errors and inferred types, and jumps
+            to definitions, in any editor that supports LSP. <code>jade fmt</code> formats
+            your files.</p>
         </div>
         <div>
           <h3 class="h3">For coding agents.</h3>
-          <p class="muted"><code>jade q</code> answers the same questions as one-shot JSON,
-            so a tool that doesn't speak LSP can still ask. <code>jade q api</code> reads
-            signatures straight from the compiler's registry, so the answer can't drift
-            from the compiler.</p>
+          <p class="muted">An agent can ask <code>jade q</code> the same questions and get JSON
+            back. The answers come from the compiler, so they match the version you have
+            installed.</p>
         </div>
       </div>
     </div>
@@ -477,11 +696,11 @@ jade q hover FILE:L:C     # headless JSON queries — hover/defn/refs/symbols</p
     <h2 class="h2">Docs.</h2>
     <div class="docs">
       <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/syntax.md">syntax.md</a><span>the full language tour</span></div>
-      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/interop.md">interop.md</a><span>the Ruby boundary: ports, decoding, what crosses</span></div>
-      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/json.md">json.md</a><span>Decode / Encode, by hand and auto-derived</span></div>
-      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/testing.md">testing.md</a><span>stubbing Tasks, the RSpec matchers</span></div>
-      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/stdlib.md">stdlib.md</a><span>module-by-module map</span></div>
-      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/lsp.md">lsp.md</a><span>language server and <code>jade q</code> setup</span></div>
+      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/interop.md">interop.md</a><span>calling Jade from Ruby and Ruby from Jade</span></div>
+      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/json.md">json.md</a><span>reading and writing JSON</span></div>
+      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/testing.md">testing.md</a><span>replacing tasks in tests, with RSpec matchers</span></div>
+      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/stdlib.md">stdlib.md</a><span>what each standard module is for</span></div>
+      <div class="row"><a href="https://github.com/agustinrhcp/jade/blob/master/docs/lsp.md">lsp.md</a><span>setting up the language server and <code>jade q</code></span></div>
       <div class="row"><a href="https://github.com/agustinrhcp/jade/tree/master/examples">examples/</a><span>runnable <code>.jd</code> files</span></div>
     </div>
   </div>
@@ -489,11 +708,10 @@ jade q hover FILE:L:C     # headless JSON queries — hover/defn/refs/symbols</p
 
 <section class="band">
   <div class="wrap">
-    <p class="muted measure"><span class="strong">Early and experimental</span> — being tried
-      out on small projects. In progress: <code>Comparable</code> derivation for user types,
+    <p class="muted measure"><span class="strong">In progress:</span> <code>Comparable</code> derivation for user types,
       partial record types in signatures, a stable REPL.</p>
-    <p class="muted measure mt-sm">Not great for: throwaway scripts, libraries you ship to
-      other Ruby projects, and performance-critical hot paths.</p>
+    <p class="muted measure mt-sm">Jade isn't a good fit for throwaway scripts, for gems other people will
+      install, or for code where every microsecond counts.</p>
   </div>
 </section>
 
@@ -505,6 +723,11 @@ jade q hover FILE:L:C     # headless JSON queries — hover/defn/refs/symbols</p
       <div class="scroll x"><pre class="code" data-hl="code">gem 'jade-lang'</pre></div>
     </div>
     <p class="muted mt-sm">Modules compile to <code>.jade/build/</code> on first require.</p>
+    <h3 class="h3 mt">Or hand it to your agent.</h3>
+    <div class="pane agent">
+      <pre class="code" data-agent>Add the jade-lang gem to this app and read the AGENTS.md that ships inside it.</pre>
+      <button type="button" data-copy aria-live="polite">copy</button>
+    </div>
     <div class="cta mt">
       <a href="https://github.com/agustinrhcp/jade/blob/master/docs/syntax.md">Language tour</a>
       <a href="https://github.com/agustinrhcp/jade">GitHub</a>
@@ -515,7 +738,7 @@ jade q hover FILE:L:C     # headless JSON queries — hover/defn/refs/symbols</p
 </main>
 
 <footer class="wrap foot">
-  <span>Jade — MIT licensed</span>
+  <span>Jade is MIT licensed</span>
   <span class="pip"></span>
 </footer>
 
@@ -562,10 +785,6 @@ const HL = {
   cli: (src) => scan(src, /(#[^\n]*)|(^\$ [^\n]*)|(^jade\b)/gm, (m) => (m[1] ? 't-com' : 't-kw')),
   json: (src) => scan(src, /("(?:[^"\\]|\\.)*"\s*:)|("(?:[^"\\]|\\.)*")|([{}\[\],])|(^\$ [^\n]*)/gm,
     (m) => (m[4] ? 't-kw' : m[1] ? 't-key' : m[2] ? 't-str' : 't-gutter')),
-  lies: (src) => src.split('\n').map((line) =>
-    !/^\s*#/.test(line) ? code(line)
-      : line.split('Jade::Interop::DecodeError').map((p) => wrap('t-com', p))
-          .join('<span class="t-err">Jade::Interop::DecodeError</span>')).join('\n'),
 };
 
 document.querySelectorAll('[data-hl]:not([data-gen])').forEach((el) => {
@@ -605,7 +824,7 @@ function renderRuby(pane, text) {
   const details = document.createElement('details');
   details.className = 'boundary';
   details.innerHTML =
-    `<summary>${count} more lines — the Ruby boundary</summary>` +
+    `<summary>${count} more lines that check values from Ruby</summary>` +
     `<pre class="code"></pre>`;
   details.querySelector('pre').innerHTML = code(boundary);
   host.appendChild(details);
@@ -697,6 +916,27 @@ attach({
     if (rendered) out.innerHTML = HL.error(rendered) + '\n\n' + out.innerHTML;
   },
 });
+
+/* ---- agent prompt ---- */
+
+const copy = document.querySelector('[data-copy]');
+const prompt = document.querySelector('[data-agent]');
+
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(prompt.textContent);
+    copy.textContent = 'copied';
+  } catch {
+    getSelection().selectAllChildren(prompt);
+    copy.textContent = 'selected, now copy';
+  }
+  setTimeout(() => { copy.textContent = 'copy'; }, 2500);
+});
+
+/* ---- toys ---- */
+
+const { mountToys } = await import('./toys.js');
+mountToys({ code, error: HL.error });
 </script>
 
 </body>

@@ -1,0 +1,21 @@
+module Steps exposing (describe, minutes)
+
+type Step
+  = Grind(Int)
+  | Polish(Int, Int)
+
+
+def minutes(step: Step) -> Int
+  case step
+  in Grind(grams) then grams * 2
+  in Polish(grams, passes) then grams * passes
+  end
+end
+
+
+def describe(step: Step) -> String
+  case step
+  in Grind(_) then "grind"
+  in Polish(_, _) then "polish"
+  end
+end

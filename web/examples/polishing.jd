@@ -1,0 +1,15 @@
+module Polishing exposing (engrave, finish)
+
+def finish(grit: Maybe(String)) -> String
+  case grit
+  in Just(paper) then "Polished with " ++ paper
+  in Nothing then "Left rough"
+  end
+end
+
+
+def engrave(words: List(String)) -> String
+  words
+    |> List.map(String.to_upper)
+    |> String.join(" ")
+end

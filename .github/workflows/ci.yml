@@ -15,3 +15,8 @@ jobs:
           ruby-version: '3.4'
           bundler-cache: true
       - run: bundle exec rspec
+      - name: Fail if the site's examples are stale
+        run: |
+          ruby web/build.rb
+          git diff --exit-code web/index.html \
+            || (echo "::error::web/index.html is out of date — run 'ruby web/build.rb' and commit"; exit 1)

@@ -1,0 +1,10 @@
+module Carving exposing (halve)
+
+uses Saw with
+  cut : Int -> Task(Int, String)
+end
+
+
+def halve(grams: Int) -> Task(Int, String)
+  cut(grams)
+end

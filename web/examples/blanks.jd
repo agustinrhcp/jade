@@ -1,0 +1,15 @@
+module Blanks exposing (face)
+
+type Blank
+  = Disc(Float)
+  | Slab(Float, Float)
+  | Wedge(Float, Float)
+
+
+def face(blank: Blank) -> Float
+  case blank
+  in Disc(r) then 3.14 * r * r
+  in Slab(w, h) then w * h
+  in Wedge(b, h) then b * h / 2.0
+  end
+end
