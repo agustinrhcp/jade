@@ -463,8 +463,9 @@ module Jade
 
       def impls_for(type_symbol, registry)
         registry
-          .implementations
-          .keys
+          .modules
+          .each_value
+          .flat_map { it.implementations.keys }
           .select { it[1] == type_symbol.qualified_name }
           .map { it[0].split('.').last }
           .uniq

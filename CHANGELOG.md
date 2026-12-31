@@ -58,6 +58,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A refused `implements` no longer crashes the compiler.** When a module
+  implemented an interface for a type and owned neither, another module calling
+  it could end `jade check` or the language server's check in `undefined method
+  'bindings' for nil`, which hid the error to fix.
 - **A port can take or return a struct that contains itself.** With the struct
   written above the `uses` block, compiling ended in `SystemStackError`, even
   when the struct had an encoder or decoder of its own.
