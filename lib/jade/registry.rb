@@ -84,6 +84,13 @@ module Jade
       end
     end
 
+    def declared_implementations
+      modules
+        .each_value
+        .flat_map { it.implementations.keys }
+        .uniq
+    end
+
     private
 
     def usable_implementations(entry)
