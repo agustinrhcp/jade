@@ -17,10 +17,38 @@ module Jade
           .modules
           .each_value
           .select { declares?(it) }
-          .then { it.empty? ? {} : errors_by_module(it, Graph.from_registry(registry)) }
+          .then { it.empty? ? [registry, {}] : check_modules(it, registry) }
       end
 
       private
+
+      def check_modules(entries, registry)
+        visible = visible_entries(entries, registry)
+
+        checked = entries
+          .reject { registry.memory.find_uses(it.name, visible.fetch(it.name)) }
+          .then { it.empty? ? registry : remember_errors(it, visible, Graph.from_registry(registry)) }
+
+        entries
+          .to_h { [it.name, checked.memory.find_uses(it.name, visible.fetch(it.name))] }
+          .reject { |_, errors| errors.empty? }
+          .then { [checked, it] }
+      end
+
+      def visible_entries(entries, registry)
+        Visibility
+          .by_module(registry)
+          .slice(*entries.map(&:name))
+          .transform_values { |names| names.map { registry.get(it) } }
+      end
+
+      def remember_errors(entries, visible, graph)
+        entries
+          .reduce(graph.registry.memory) do |memory, entry|
+            memory.remember_uses(entry.name, visible.fetch(entry.name), errors_in(entry, graph))
+          end
+          .then { graph.registry.with(memory: it) }
+      end
 
       def declares?(entry)
         entry.ast &&
@@ -46,10 +74,8 @@ module Jade
         expressions(entry).grep(AST::FunctionDeclaration)
       end
 
-      def errors_by_module(entries, graph)
-        entries
-          .to_h { [it.name, function_errors(it, graph) + module_errors(it, graph)] }
-          .reject { |_, errors| errors.empty? }
+      def errors_in(entry, graph)
+        function_errors(entry, graph) + module_errors(entry, graph)
       end
 
       def function_errors(entry, graph)

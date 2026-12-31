@@ -159,7 +159,7 @@ module Jade
         load(tolerant: true)
           .then { |registry| registry.update_module(registry.get('App').with(usage_index: nil)) }
           .then { described_class.check(it) }
-          .then { expect(it.fetch('App').map(&:message)).to match [/cannot be checked/] }
+          .then { |(_, errors)| expect(errors.fetch('App').map(&:message)).to match [/cannot be checked/] }
       end
     end
 

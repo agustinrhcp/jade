@@ -86,12 +86,13 @@ module Jade
     end
 
     def check_uses(registry, tolerant:)
-      Capabilities::Declarations
-        .check(registry)
+      Capabilities::Declarations.check(registry) => [checked, errors_by_module]
+
+      errors_by_module
         .transform_values { |errors| errors.map { it.to_diagnostic(registry) } }
         .transform_values { Diagnostics::List.new(items: it) }
         .tap { |found| reject_uses(found) unless tolerant }
-        .reduce(registry) do |acc, (name, diagnostics)|
+        .reduce(checked) do |acc, (name, diagnostics)|
           acc
             .get(name)
             .then { it.with(diagnostics: it.diagnostics.merge(diagnostics)) }
