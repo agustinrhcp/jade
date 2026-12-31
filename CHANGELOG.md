@@ -58,6 +58,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A struct whose only field is a record is built right.** With
+  `struct Box = { size: { width: Int } }`, `Box({ width: 1 })` put `1` in `size`
+  instead of the record, and with two fields in the record it raised
+  `ArgumentError`.
 - **A record read from JSON or passed from Ruby equals the same record written in
   Jade.** `==` was `False` unless the type listed its fields in alphabetical
   order. When several fields of a record are wrong, their errors now come in that
