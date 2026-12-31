@@ -87,10 +87,10 @@ module Jade
             end
 
             def derive_anonymous_record(constraint, fields, lookup, entry_name)
-              keys = fields.keys.map(&:to_s)
+              sorted = fields.sort_by { |name, _| name.to_s }
 
-              [:anon_record_class, keys]
-                .then { derive_record(constraint, fields.to_a, it, lookup, entry_name) }
+              [:anon_record_class, sorted.map { |name, _| name.to_s }]
+                .then { derive_record(constraint, sorted, it, lookup, entry_name) }
             end
 
             def derive_record(constraint, fields, constructor_ref, lookup, entry_name)

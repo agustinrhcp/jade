@@ -58,6 +58,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A record read from JSON or passed from Ruby equals the same record written in
+  Jade.** `==` was `False` unless the type listed its fields in alphabetical
+  order. When several fields of a record are wrong, their errors now come in that
+  order too.
+- **A module can use both `{ a_b: Int, c: Int }` and `{ a: Int, b_c: Int }`.** The
+  second got the first one's class, and reading `a` raised `NoMethodError`.
+- **A record can have a field ending in `?`.** The generated Ruby did not parse.
 - **A port can take or return a struct that contains itself.** With the struct
   written above the `uses` block, compiling ended in `SystemStackError`, even
   when the struct had an encoder or decoder of its own.
