@@ -72,6 +72,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A port can take or return a struct that contains itself.** With the struct
   written above the `uses` block, compiling ended in `SystemStackError`, even
   when the struct had an encoder or decoder of its own.
+- **`Point(x: 1)` with `Point` not imported is an error, not a crash.** A name
+  that is not found also no longer gets a second error about keyword arguments.
 - **Ruby can pass a struct where Jade takes a `Maybe` of it.** Since 0.10.0,
   `nil` was accepted and a real value was refused with `expected User, got nil`,
   as an argument and as a field of another struct.
