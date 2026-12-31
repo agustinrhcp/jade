@@ -166,10 +166,10 @@ module Jade
                   args: args.map { substitute_type(it, subst) }
                 )
 
-              in Type::AnonymousRecord(fields:)
-                Type::AnonymousRecord.new(
-                  fields: fields.transform_values { substitute_type(it, subst) }
-                )
+              in Type::AnonymousRecord(fields:, row_var:)
+                fields
+                  .transform_values { substitute_type(it, subst) }
+                  .then { with_row(it, row_var && substitute_type(row_var, subst)) }
 
               else
                 type
@@ -188,27 +188,63 @@ module Jade
                 Symbol
                   .type_ref(constructor.module_name, constructor.name)
                   .then { registry.lookup(it) }
-                  .then { type_application_to_type(it, inner_args) }
+                  .then { type_application_to_type(it, inner_args, registry) }
 
               in Symbol::TypeRef
                 registry
                   .lookup(sym)
-                  .then { type_application_to_type(it, []) }
+                  .then { type_application_to_type(it, [], registry) }
 
               in Symbol::FunctionType(params:, return_type:)
                 Type.function(
                   params.map { instantiate(it, subst, registry) },
                   instantiate(return_type, subst, registry),
                 )
+
+              in Symbol::RecordType(fields:, row_var:)
+                fields
+                  .transform_values { instantiate(it, subst, registry) }
+                  .then { with_row(it, row_var && instantiate(row_var, subst, registry)) }
               end
             end
 
-            def type_application_to_type(sym, args)
+            def with_row(fields, row)
+              case row
+              in Type::AnonymousRecord
+                row.with(fields: fields.merge(row.fields))
+              in Type::Var
+                Type.anonymous_record(fields, row)
+              else
+                Type.anonymous_record(fields, nil)
+              end
+            end
+
+            def variant_arg_types(variant, type_vars, registry)
+              type_vars
+                .to_h { [it, Type.var(it)] }
+                .then { |subst| slot_types(variant).map { instantiate(it, subst, registry) } }
+            end
+
+            def slot_types(variant)
+              case variant.args
+              in [Symbol::RecordType(fields:)] then fields.values
+              in args then args
+              end
+            end
+
+            def type_application_to_type(sym, args, registry)
               case sym
               in Symbol::Union | Symbol::Struct
                 Type
                   .constructor(sym.qualified_name)
                   .apply(args)
+
+              in Symbol::Alias(type_params:, body:)
+                type_params
+                  .map(&:name)
+                  .zip(args)
+                  .to_h
+                  .then { instantiate(body, it, registry) }
               end
             end
           end

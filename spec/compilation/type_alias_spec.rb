@@ -315,6 +315,232 @@ module Jade
       end
     end
 
+    describe 'deriving for a type with an alias inside it' do
+      before do
+        test_compiler.require(<<~JADE.strip)
+          module Labels exposing (Labels)
+
+          type alias Labels = List(String)
+        JADE
+
+        test_compiler.require(source)
+      end
+
+      let(:source) do
+        <<~JADE
+          module Posts exposing (listed, parse, same, same_status, shown, written)
+
+          import Decode
+          import Encode
+          import Labels exposing (Labels)
+          import Show
+
+
+          type alias Flipped(a, b) = (b, a)
+
+
+          type alias Author = {
+            name: String,
+            age: Int
+          }
+
+
+          struct Post(a) = {
+            labels: Labels,
+            range: Maybe(Flipped(String, a)),
+            author: Author,
+            size: { width: Int, scale: a }
+          }
+
+
+          struct Tag = {
+            labels: Labels,
+            author: Author
+          }
+
+
+          type Status
+            = Draft
+            | Tagged(Labels)
+
+
+          def parse(json: String) -> Maybe(Post(Int))
+            Decode.from_json(json) |> Result.to_maybe
+          end
+
+
+          def written(post: Post(Int)) -> String
+            Encode.encode_to_string(Encode.encode(post))
+          end
+
+
+          def same(a: Post(Int), b: Post(Int)) -> Bool
+            a == b
+          end
+
+
+          def listed(posts: List(Post(Int)), post: Post(Int)) -> Bool
+            List.member?(posts, post)
+          end
+
+
+          def same_status(a: Labels, b: Labels) -> Bool
+            Tagged(a) == Tagged(b)
+          end
+
+
+          def shown(tag: Tag) -> String
+            Show.show(tag)
+          end
+        JADE
+      end
+
+      let(:post) do
+        {
+          'labels' => ['a'],
+          'range' => [1, 'z'],
+          'author' => { 'name' => 'Ana', 'age' => 30 },
+          'size' => { 'width' => 3, 'scale' => 2 },
+        }
+      end
+
+      it 'reads it' do
+        expect(Posts.parse(post.to_json)).to eq post
+        expect(Posts.parse(post.merge('range' => ['z', 1]).to_json)).to be_nil
+      end
+
+      it 'writes it' do
+        expect(JSON.parse(Posts.written(post))).to eq post
+      end
+
+      it 'compares it' do
+        expect(Posts.same(post, post)).to be true
+        expect(Posts.same(post, post.merge('range' => [1, 'y']))).to be false
+        expect(Posts.same_status(['a'], ['a'])).to be true
+        expect(Posts.same_status(['a'], ['b'])).to be false
+      end
+
+      it 'compares it through its Eq instance' do
+        wider = post.merge('size' => { 'width' => 3, 'scale' => 9 })
+
+        expect(Posts.listed([post], post)).to be true
+        expect(Posts.listed([post], post.merge('range' => [1, 'y']))).to be false
+        expect(Posts.listed([post], wider)).to be false
+      end
+
+      it 'shows it' do
+        expect(Posts.shown(post.slice('labels', 'author')))
+          .to eq 'Tag { labels: ["a"], author: { name: "Ana", age: 30 } }'
+      end
+    end
+
+    describe 'deriving where the alias or record brings a type parameter' do
+      before { test_compiler.require(source) }
+
+      let(:source) do
+        <<~JADE
+          module Shapes exposing (
+            extra_compared,
+            extra_kept,
+            same_record,
+            shown_badge,
+            shown_held,
+            shown_one,
+            shown_record,
+          )
+
+          import Encode
+          import Show
+
+
+          type alias Same(a) = a
+
+
+          type alias Named(r) = { r | name: String }
+
+
+          struct Badge(r) = { owner: Named(r) }
+
+
+          type Held(r) = Held(Named(r), Int)
+
+
+          type Shape(a, b)
+            = One(Same(b), a)
+            | Sized(width: a, height: Int)
+
+
+          def extra_kept -> String
+            Badge({ name: "Ana", age: 3 })
+              |> Encode.encode
+              |> Encode.encode_to_string
+          end
+
+
+          def extra_compared(age: Int) -> Bool
+            List.member?(
+              [Badge({ name: "Ana", age: 3 })],
+              Badge({ name: "Ana", age: age }),
+            )
+          end
+
+
+          def shown_badge -> String
+            Show.show(Badge({ name: "Ana", age: 3 }))
+          end
+
+
+          def shown_held -> String
+            Show.show(Held({ name: "Ana", age: 3 }, 1))
+          end
+
+
+          def shown_one -> String
+            Show.show(one("a", 1))
+          end
+
+
+          def one(b: String, a: Int) -> Shape(Int, String)
+            One(b, a)
+          end
+
+
+          def shown_record -> String
+            Show.show(sized(1.5))
+          end
+
+
+          def sized(width: Float) -> Shape(Float, String)
+            Sized(width: width, height: 2)
+          end
+
+
+          def same_record(a: Float, b: Float) -> Bool
+            List.member?([sized(a)], sized(b))
+          end
+        JADE
+      end
+
+      it 'keeps the fields an open record was given' do
+        expect(JSON.parse(Shapes.extra_kept))
+          .to eq({ 'owner' => { 'name' => 'Ana', 'age' => 3 } })
+        expect(Shapes.extra_compared(3)).to be true
+        expect(Shapes.extra_compared(4)).to be false
+        expect(Shapes.shown_held).to eq 'Held({ name: "Ana", age: 3 }, 1)'
+        expect(Shapes.shown_badge).to eq 'Badge { owner: { name: "Ana", age: 3 } }'
+      end
+
+      it 'shows each argument of a variant as its own type' do
+        expect(Shapes.shown_one).to eq 'One("a", 1)'
+        expect(Shapes.shown_record).to eq 'Sized(width: 1.5, height: 2)'
+      end
+
+      it 'compares a variant with named fields' do
+        expect(Shapes.same_record(1.5, 1.5)).to be true
+        expect(Shapes.same_record(1.5, 2.5)).to be false
+      end
+    end
+
     describe 'alias to alias' do
       before do
         test_compiler.require(source)

@@ -72,6 +72,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A port can take or return a struct that contains itself.** With the struct
   written above the `uses` block, compiling ended in `SystemStackError`, even
   when the struct had an encoder or decoder of its own.
+- **A struct or union with a `type alias` or a record inside it no longer crashes
+  the compiler.** `struct Post = { labels: Labels }` with
+  `type alias Labels = List(String)` crashed the compiler with
+  `NoMatchingPatternError` as soon as a `Post` was used with `==`, `Show`,
+  `Encode` or `Decode`. So did `==` or `Show` on a union that names its fields,
+  as in `Circle(radius: Int)`.
 - **Ruby can pass a struct where Jade takes a `Maybe` of it.** Since 0.10.0,
   `nil` was accepted and a real value was refused with `expected User, got nil`,
   as an argument and as a field of another struct.
