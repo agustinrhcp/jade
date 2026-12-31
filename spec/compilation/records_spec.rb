@@ -856,5 +856,66 @@ module Jade
         expect(Runs.waiting).to eq 5
       end
     end
+
+    describe 'a struct whose only field is a record' do
+      before { test_compiler.require(source) }
+
+      let(:source) do
+        <<~JADE
+          module Boxes exposing (boxed, by_name, filled, piped, square)
+
+          type alias Size = {
+            width: Int,
+            height: Int
+          }
+
+
+          struct Box = { size: { width: Int, height: Int } }
+
+
+          type Rect = Rect(width: Int, height: Int)
+
+
+          def boxed(size: Size) -> Size
+            Box(size).size
+          end
+
+
+          def by_name(width: Int) -> Size
+            Box(size: { width: width, height: 2 }).size
+          end
+
+
+          def piped(width: Int) -> Size
+            ({ width: width, height: 2 } |> Box).size
+          end
+
+
+          def filled(width: Int) -> Size
+            Box({ height: 2, width: width }).size
+          end
+
+
+          def square(width: Int) -> Int
+            case Rect({ height: width, width: width })
+            in Rect(size) then size.width * size.height
+            end
+          end
+        JADE
+      end
+
+      let(:size) { { 'width' => 1, 'height' => 2 } }
+
+      it 'keeps the record in the field' do
+        expect(Boxes.filled(1)).to eq size
+        expect(Boxes.by_name(1)).to eq size
+        expect(Boxes.piped(1)).to eq size
+        expect(Boxes.boxed(size)).to eq size
+      end
+
+      it 'still spreads the record over a variant with named fields' do
+        expect(Boxes.square(3)).to eq 9
+      end
+    end
   end
 end

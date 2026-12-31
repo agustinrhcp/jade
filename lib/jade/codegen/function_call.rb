@@ -182,8 +182,8 @@ module Jade
 
       def keyed_variant_constructor(callee, registry)
         case resolve_callee_symbol(callee, registry)
-        in Symbol::Constructor(args: [Symbol::RecordType]) => resolved
-          resolved
+        in Symbol::Constructor(args: [Symbol::RecordType], parent:) => resolved
+          resolved if registry.lookup(parent) in Symbol::Union
 
         else
           nil
