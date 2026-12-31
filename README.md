@@ -357,7 +357,8 @@ jade q api List.fold      # stdlib signatures, read from the registry
 ```
 
 `jade fmt` is deterministic and idempotent; wire it into your editor or a
-pre-commit hook.
+pre-commit hook. It leaves a file alone, and exits 2, when it would lose a
+comment or break the code.
 
 ## Standard library
 

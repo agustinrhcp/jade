@@ -91,15 +91,14 @@ module Jade
       end
 
       # Re-runs the parse + format pipeline on the buffer text. Returns
-      # nil if parsing fails (don't overwrite the user's broken buffer
+      # nil if it cannot be formatted (don't overwrite the user's buffer
       # with garbage), an empty array if the text is already formatted,
       # or a single whole-document TextEdit otherwise.
       def format_edits(text)
         source = Jade::Source.new(uri: 'buffer', text:)
 
-        case Jade::Parsing.parse(Jade::Lexer.tokenize(source), source:)
-        in Jade::Ok([ast, comments])
-          formatted = Jade::Formatter.format(ast, comments:, source:) + "\n"
+        case Jade::Formatter.format_source(source)
+        in Jade::Ok(formatted)
           formatted == text ? [] : [whole_document_edit(source, formatted)]
         in Jade::Err
           nil
