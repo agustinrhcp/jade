@@ -1270,7 +1270,7 @@ module Jade
         end
 
         it 'returns nil when a comment would be lost' do
-          _, outbound = open_and_format("module Leaf exposing (n)\n\ndef n -> Int\n  g(42) # why\nend\n")
+          _, outbound = open_and_format("module Leaf exposing (n)\n\ndef n -> Int\n  1 + # why\n    42\nend\n")
           expect(outbound.first[:result]).to be_nil
         end
 

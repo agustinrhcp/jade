@@ -48,7 +48,7 @@ module Jade
       def multi?(body)
         body.expressions.length > 1 ||
           !body.leading_comments.empty? ||
-          !body.expressions.first.leading_comments.empty?
+          commented?(body.expressions.first)
       end
 
       # Format a body known to hold a single expression with no leading

@@ -64,6 +64,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`jade fmt` keeps a comment at the end of a line in a function body.**
+  `g(1) # why` became `g(1 # why)`. A comment above a named field is kept too.
 - **`jade fmt` no longer loses comments or breaks code.** Where it would, it
   leaves the file alone, says why and exits 2. Formatting from the editor does
   nothing there.

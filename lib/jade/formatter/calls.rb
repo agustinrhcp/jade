@@ -11,9 +11,9 @@ module Jade
         node => AST::FunctionCall(callee:, args:, trailing_comma:)
 
         callee_str = format_node(callee, source:)
-        args_strs  = args.map { format_node(it, source:) }
+        items      = format_items(args, source:)
 
-        Calls::Call[callee_str, args_strs, indent].then do |call|
+        Calls::Call[callee_str, items, indent].then do |call|
           Calls.render(call, trailing_comma, opened_last: Calls.render_open(args.last, source))
         end
       end
@@ -27,9 +27,9 @@ module Jade
         node => AST::KeyedCall(callee:, fields:, trailing_comma:)
 
         callee_str = format_node(callee, source:)
-        field_strs = fields.map { "#{it.key}: #{format_node(it.value, source:)}" }
+        items      = format_items(fields, source:)
 
-        Calls::Call[callee_str, field_strs, indent].then do |call|
+        Calls::Call[callee_str, items, indent].then do |call|
           Calls.render(call, trailing_comma, opened_last: Calls.render_open_field(fields.last, source))
         end
       end
@@ -62,6 +62,8 @@ module Jade
       end
 
       def render(call, trailing_comma, opened_last: nil)
+        return explode(call) if call.items.any?(&:commented?)
+
         case [trailing_comma, inline(call), opened_last]
         in [false, String => fits, _] then fits
         in [false, nil, String => last] then hug_last(call, last) || explode(call)
@@ -72,13 +74,13 @@ module Jade
       private
 
       def inline(call)
-        "#{call.callee}(#{call.items.join(', ')})"
+        "#{call.callee}(#{join_inline(call.items)})"
           .then { too_long?(it, call.indent) ? nil : it.then(&and_indent(call.indent)) }
       end
 
       # An earlier multi-line argument would leave the head straddling lines.
       def hug_last(call, last)
-        case [call.items[..-2], last.split("\n")]
+        case [call.items[..-2].map(&:text), last.split("\n")]
         in [[*head], [_]] then nil
         in [[*head], _] if head.any? { it.include?("\n") } then nil
         in [[*head], [opener, *rest]]
@@ -94,9 +96,7 @@ module Jade
       end
 
       def explode(call)
-        call.items
-          .map { "#{it.then(&and_indent(call.indent + 1))}," }
-          .join("\n")
+        join_lines(call.items, call.indent + 1)
           .then { "#{indent_callee(call)}(\n#{it}\n#{INDENT * call.indent})" }
       end
 

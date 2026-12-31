@@ -86,7 +86,10 @@ module Jade
       extend Helper
 
       def format(node, indent:, source:)
-        "(#{format_node(node.expression, source:)})".then(&and_indent(indent))
+        (commented?(node.expression) ?
+          "(\n#{format_node(node.expression, indent: 1, source:)}\n)" :
+          "(#{format_node(node.expression, source:)})")
+          .then(&and_indent(indent))
       end
     end
 

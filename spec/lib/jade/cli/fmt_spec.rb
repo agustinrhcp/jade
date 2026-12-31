@@ -25,8 +25,8 @@ module Jade
       end
 
       [
-        ['that would swallow code', "  # one\n  g(1) # why"],
-        ['that would be dropped', "  # one\n  P(\n    # why\n    x: 1,\n  )"],
+        ['that would swallow code', "  # one\n  a + # why\n    1"],
+        ['that would be dropped', "  # one\n  [\n    1,\n    # why\n  ]"],
         ['that would be lost the next time', "  # one\n  a +\n    # why\n    1"],
       ].each do |(reason, body)|
         it "leaves alone a file with a comment #{reason}" do
@@ -39,8 +39,17 @@ module Jade
         end
       end
 
+      it 'leaves alone a comment on a struct field' do
+        text = "struct P = {\n  x: Int, # why\n  y: Int\n}\n\n\ndef f -> Int\n  1\nend\n"
+        File.write('a.jd', text)
+
+        expect { expect { Fmt.run(['-i', 'a.jd']) }.to exit_with(2) }
+          .to output(/\Aa\.jd:2:/).to_stderr
+        expect(File.read('a.jd')).to eql text
+      end
+
       it 'names the first line that would lose its comment' do
-        write("  # one\n  x = g(1) # why\n  y = g(2) # not\n  # why\n  x + y")
+        write("  # one\n  x = a + # why\n    1\n  y = [2,\n    # not\n  ]\n  # why\n  x")
 
         expect { expect { Fmt.run(['a.jd']) }.to exit_with(2) }
           .to output(/\Aa\.jd:5:/).to_stderr

@@ -55,6 +55,7 @@ module Jade
 
       def inline_body?(body)
         body.expressions.length == 1 &&
+          !commented?(body.expressions.first) &&
           INLINE_BODY.any? { body.expressions.first.is_a?(it) }
       end
     end

@@ -30,7 +30,9 @@ module Jade
         chain  = collect_chain(node, '|>')
         inline = chain.map { format_node(it, source:) }.join(' |> ')
 
-        if chain.length > 2 || too_long?(inline, indent)
+        if chain.length > 2 ||
+            chain.any? { commented?(it) } ||
+            too_long?(inline, indent)
           format_ladder(chain, '|>', indent, source:)
         else
           inline.then(&and_indent(indent))
@@ -42,7 +44,7 @@ module Jade
         chain  = collect_chain(node, '++')
         inline = chain.map { format_node(it, source:) }.join(' ++ ')
 
-        if chain.length > 1 && too_long?(inline, indent)
+        if chain.any? { commented?(it) } || too_long?(inline, indent)
           format_ladder(chain, '++', indent, source:)
         else
           inline.then(&and_indent(indent))
@@ -54,10 +56,17 @@ module Jade
       def collect_chain(node, op)
         case node
         in AST::InfixApplication(left:, operator: AST::InfixOperator(value: ^op), right:)
-          collect_chain(left, op) + [right]
+          *earlier, last = collect_chain(left, op)
+          [*earlier, move_trailing_comments(from: left, to: last), right]
         else
           [node]
         end
+      end
+
+      def move_trailing_comments(from:, to:)
+        from.trailing_comments.empty? ?
+          to :
+          to.with(trailing_comments: from.trailing_comments)
       end
 
       # Emit a chain ladder: head on its own line, each subsequent
