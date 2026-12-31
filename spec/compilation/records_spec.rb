@@ -738,6 +738,13 @@ module Jade
           test_compiler.require(source)
         end
 
+        def messages(body)
+          compile(body)
+          []
+        rescue CompilationError => e
+          e.diagnostics.items.map(&:message)
+        end
+
         it 'rejects unknown fields with a pointed error' do
           expect { compile('Person(name: "Paul", age: 55, nickname: "Pablo")') }
             .to raise_error(CompilationError, /`Person` has no field `nickname` \(has: `name`, `age`\)/)
@@ -751,6 +758,47 @@ module Jade
         it 'rejects duplicate fields' do
           expect { compile('Person(name: "Paul", name: "Bob", age: 55)') }
             .to raise_error(CompilationError, /Field `name:` was given more than once/)
+        end
+
+        it 'says only that the name is unknown' do
+          expect(messages('Point(x: 1)'))
+            .to match [/I cannot find a `Point` constructor/]
+        end
+
+        it 'says only that the qualified name is unknown' do
+          expect(messages('String.Point(x: 1)'))
+            .to match [/I cannot find a `String\.Point` variable/]
+        end
+
+        it 'says which modules an ambiguous name comes from' do
+          %w[Alpha Beta].each do |name|
+            test_compiler.write(<<~JADE)
+              module #{name} exposing (Point(..))
+
+              struct Point = { x: Int }
+            JADE
+          end
+
+          expect { test_compiler.require(<<~JADE) }
+            module M exposing (f)
+
+            import Alpha exposing (Point(..))
+            import Beta exposing (Point(..))
+
+
+            def f -> Int
+              Point(x: 1).x
+            end
+          JADE
+            .to raise_error(CompilationError, /`Point` is imported from both Alpha and Beta/)
+        end
+
+        it 'checks the fields of an unknown name, but not placeholders' do
+          expect(messages('Point(x: nope, y: _)'))
+            .to match [
+              /I cannot find a `Point` constructor/,
+              /Undefined variable nope/,
+            ]
         end
 
         it 'rejects kwargs syntax on a regular function call' do

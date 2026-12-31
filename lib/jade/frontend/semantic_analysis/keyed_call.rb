@@ -12,13 +12,17 @@ module Jade
           node => AST::KeyedCall(callee:, fields:)
 
           callee_r = analyze_node(callee, registry, scope, entry)
+          if callee_r.errors.any?
+            return unresolved_callee(node, callee_r, registry, scope, entry)
+          end
+
           callee_resolved = callee_r.node
           constructor = constructor_symbol(callee_resolved, registry)
           parent = constructor && registry.lookup(constructor.parent)
 
           if fields.any? { it.value.is_a?(AST::Placeholder) }
             return partially_applied(
-              node, callee, fields, parent, constructor, registry, scope, entry, callee_r
+              node, callee, fields, parent, constructor, registry, scope, entry
             )
           end
 
@@ -33,30 +37,38 @@ module Jade
 
           Result[
             lowered,
-            callee_r.errors + fields_r.errors + validation_errors,
+            fields_r.errors + validation_errors,
             scope,
           ]
         end
 
         private
 
+        def unresolved_callee(node, callee_r, registry, scope, entry)
+          node
+            .fields
+            .reject { it.value.is_a?(AST::Placeholder) }
+            .then { analyze_in_parallel(it, registry, scope, entry) }
+            .then { Result[node, callee_r.errors + it.errors, scope] }
+        end
+
         # Lowered before the fields are analyzed, so the placeholders are
         # still bare AST and `Placeholder.lift` can turn the call into a
         # lambda — the same route a positional partial application takes.
-        def partially_applied(node, callee, fields, parent, constructor, registry, scope, entry, callee_r)
+        def partially_applied(node, callee, fields, parent, constructor, registry, scope, entry)
           # A positional variant has no field names, so every key is also
           # an unknown field. The placeholder error is the one that says why.
           errors = placeholder_errors(fields, parent, constructor, entry)
             .then { it.any? ? it : Validation.errors(node, fields, parent, constructor, registry, entry) }
 
-          return Result[node, callee_r.errors + errors, scope] if errors.any?
+          return Result[node, errors, scope] if errors.any?
 
           named, params = name_placeholders(fields)
 
           lower(node, callee, named, parent, constructor, registry)
             .then { wrap_in_lambdas(it, params, node.range) }
             .then { analyze_node(it, registry, scope, entry) }
-            .then { Result[it.node, callee_r.errors + it.errors, scope] }
+            .then { Result[it.node, it.errors, scope] }
         end
 
         # Named in the order the fields were written, not the order the
