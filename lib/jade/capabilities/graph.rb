@@ -7,18 +7,35 @@ module Jade
   module Capabilities
     Graph = Data.define(:registry, :nodes, :implementations, :visible) do
       def self.from_registry(registry)
+        memory = collect_calls(registry)
+
         new(
-          registry:,
+          registry: registry.with(memory:),
           nodes: registry
             .modules
             .each_value
-            .flat_map { FunctionNodes.nodes(it, registry) + Dispatch.nodes(it, registry) }
-            .group_by(&:first)
-            .transform_values { |rows| rows.flat_map(&:last).uniq },
+            .map { memory.find_calls(it) }
+            .then { {}.merge(*it) },
           implementations: registry.implementations.each_value.group_by { it.interface.qname },
           visible: Visibility.by_module(registry),
         )
       end
+
+      def self.collect_calls(registry)
+        registry
+          .modules
+          .each_value
+          .reject { registry.memory.find_calls(it) }
+          .reduce(registry.memory) { |memory, entry| memory.remember_calls(entry, calls_in(entry, registry)) }
+      end
+
+      def self.calls_in(entry, registry)
+        (FunctionNodes.nodes(entry, registry) + Dispatch.nodes(entry, registry))
+          .group_by(&:first)
+          .transform_values { |rows| rows.flat_map(&:last).uniq }
+      end
+
+      private_class_method :collect_calls, :calls_in
 
       def reach(key)
         explore(visible.fetch(key.first), { key => [] }, ::Set[key], Reach.pure)

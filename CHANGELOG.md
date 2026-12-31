@@ -16,10 +16,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   untracked one, it reads as its own qualified name, so tagging changes how an
   effect is named and never whether it is seen. `Clock.now_raw` is tagged
   `Clock.time` and `Calendar.today_raw` is `Calendar.date`.
+- **A `uses` line on a signature**, listing the effects the function reaches:
+  `uses Sql.read, Sql.write`, or `uses ()` for none. It is optional, and the
+  compiler checks it when it is there: an effect missing from the line and an
+  effect the function never reaches are both errors. `uses ()` on the module
+  line covers everything in the file. A program with no `uses` lines pays
+  nothing for the check.
 - **`Jade::Capabilities.analyze(registry)`** reports, per function, the ports
   and effectful intrinsics it can reach through the call graph, with the
-  shortest path to each. Nothing calls it yet — it is analysis only, and
-  compile time is unchanged.
+  shortest path to each.
 - **`effect:` on stdlib intrinsics**, naming the capability a Ruby-backed
   stdlib function performs. `Debug.log` is the only one: it writes to the
   outside world without being a port, so an analysis that only knew about ports

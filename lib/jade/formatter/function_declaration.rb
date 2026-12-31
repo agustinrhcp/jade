@@ -6,11 +6,12 @@ module Jade
 
       def format(node, indent:, source:)
         node => AST::FunctionDeclaration(
-          name:, params:, return_type:, body:
+          name:, params:, return_type:, uses:, body:
         )
 
         [
           format_signature(name, params, return_type, indent, source:),
+          *uses&.then { [format_node(it, indent: indent + 1, source:), ''] },
           format_node(body, indent: indent + 1, source:),
           "end".then(&and_indent(indent)),
         ].join("\n")

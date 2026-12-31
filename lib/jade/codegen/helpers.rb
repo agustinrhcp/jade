@@ -71,6 +71,10 @@ module Jade
           .then { "__impl_#{interface}_#{type_name}_#{it}__" }
       end
 
+      def impl_synthetic_name?(name)
+        name.start_with?('__impl_')
+      end
+
       # `contains?` is a fine Jade name and not a fine Ruby one anywhere but
       # the end of a method name, which is not where these put it.
       def sanitized_name(name)

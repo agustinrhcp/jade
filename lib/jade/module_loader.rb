@@ -17,6 +17,7 @@ require 'jade/module_loader/topological_sort'
 require 'jade/diagnostics'
 
 require 'jade/stdlib'
+require 'jade/capabilities/declarations'
 
 module Jade
   module ModuleLoader
@@ -34,6 +35,7 @@ module Jade
         .then { load_(it, new_registry(source_root, overlays:, memory: previous.memory), entry: true) }
         .then { Stdlib.apply(it) }
         .then { compile(it, cache_dir:, tolerant:) }
+        .then { check_uses(it, tolerant:) }
     end
 
     def load_import(module_name, registry)
@@ -81,6 +83,30 @@ module Jade
           end
         end
         .first
+    end
+
+    def check_uses(registry, tolerant:)
+      Capabilities::Declarations.check(registry) => [checked, errors_by_module]
+
+      errors_by_module
+        .transform_values { |errors| errors.map { it.to_diagnostic(registry) } }
+        .transform_values { Diagnostics::List.new(items: it) }
+        .tap { |found| reject_uses(found) unless tolerant }
+        .reduce(checked) do |acc, (name, diagnostics)|
+          acc
+            .get(name)
+            .then { it.with(diagnostics: it.diagnostics.merge(diagnostics)) }
+            .then { acc.update_module(it) }
+        end
+    end
+
+    def reject_uses(found)
+      return if found.empty?
+
+      found
+        .values
+        .reduce(&:merge)
+        .then { raise CompilationError.new(it) }
     end
 
     def broken_dependency(entry, registry)

@@ -18,6 +18,20 @@ Annotations are required on function signatures; everything else is inferred.
 Bodies close with `end`. A zero-argument function is written without parens —
 `def greet -> String`.
 
+A line under the signature can say what the function does to the outside world,
+or that it does nothing. It is optional, and the compiler checks it — see
+[interop](interop.md#saying-what-a-function-uses):
+
+```jade
+module Totals exposing (add)
+
+def add(a: Int, b: Int) -> Int
+  uses ()
+
+  a + b
+end
+```
+
 → [`examples/basics_examples.jd`](../examples/basics_examples.jd)
 
 ## Union types

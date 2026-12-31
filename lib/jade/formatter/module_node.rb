@@ -5,7 +5,7 @@ module Jade
       extend Helper
 
       def format(node, indent:, source:)
-        node => AST::Module(name:, exposing:, body:)
+        node => AST::Module(name:, exposing:, uses:, body:)
 
         chunks = body.expressions
           .chunk_while { |a, b|
@@ -15,7 +15,10 @@ module Jade
             group.map { format_node(it, indent:, source:) }.join("\n")
           }
 
-        header = "module #{name} #{format_exposing(exposing)}"
+        header = [
+          "module #{name} #{format_exposing(exposing)}",
+          *uses&.then { format_node(it, source:) },
+        ].join(' ')
         # Two blank lines between top-level chunks so def-to-def boundaries
         # don't blur with blank lines inside a def body. Module header to
         # the first chunk stays one blank line.

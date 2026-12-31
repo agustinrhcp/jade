@@ -84,6 +84,7 @@ module Jade
         (
           module_name >>
           exposing >>
+          optional(uses_nothing) >>
           program_body
         ).commit
       ).map(&AST.module_)
@@ -536,12 +537,30 @@ module Jade
             ) >>
             type(:arrow).skip >>
             type_expression >>
+            optional(uses_nothing | uses) >>
             body >>
             type(:end)
           ).commit
       ).map(&AST.function_declaration)
        .parsing("function declaration")
        .spanning_empty_body
+    }
+
+    parser(:uses) {
+      names = at_least_one(effect_name, separated_by: type(:comma).skip)
+        .expecting('effects like `Sql.read`, or `()` for none')
+
+      (type(:uses) >> names.map { [it] }.commit).map(&AST.uses)
+    }
+
+    parser(:uses_nothing) {
+      (type(:uses) >> type(:lparen).skip >> type(:rparen)).map(&AST.uses_nothing)
+    }
+
+    parser(:effect_name) {
+      path = at_least_one(interop_module_name, separated_by: type(:dot).skip) >> type(:dot).skip
+
+      (path.map { [it] } >> identifier).map(&AST.effect_name)
     }
 
     parser(:type_declaration) {

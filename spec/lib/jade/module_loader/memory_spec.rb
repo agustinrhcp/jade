@@ -85,5 +85,62 @@ module Jade
       expect(second.memory.parsed.keys).to contain_exactly('Leaf', 'Root')
       expect(second.memory.compiled.keys).to contain_exactly('Leaf', 'Root')
     end
+
+    context 'with a module that says `uses ()`' do
+      let(:leaf) do
+        <<~JADE
+          module Leaf exposing (n)
+
+          import Debug
+
+
+          def n -> Int
+            42
+          end
+        JADE
+      end
+
+      let(:root) do
+        <<~JADE
+          module Root exposing (m)
+          uses ()
+
+          import Leaf exposing (n)
+
+
+          def m -> Int
+            n
+          end
+        JADE
+      end
+
+      let(:logging) { leaf.sub('42', 'Debug.log("n", 42)') }
+
+      it 'follows an effect that comes and goes in the body of an import' do
+        gained = load(leaf: logging, root:, previous: first)
+        unchanged = load(leaf: logging, root:, previous: gained)
+        lost = load(leaf:, root:, previous: unchanged)
+
+        expect(messages(first, 'Root')).to be_empty
+        expect(messages(gained, 'Root')).to contain_exactly(/reaches `Debug.log`/)
+        expect(messages(unchanged, 'Root')).to eq messages(gained, 'Root')
+        expect(messages(lost, 'Root')).to be_empty
+      end
+
+      it 'collects calls again only in the module that was edited' do
+        second = load(leaf: logging, root:, previous: first)
+
+        expect(second.memory.calls['Root'].equal?(first.memory.calls['Root'])).to be true
+        expect(second.memory.calls['Leaf'].equal?(first.memory.calls['Leaf'])).to be false
+      end
+
+      it 'checks a module again only when something it can see changed' do
+        second = load(leaf:, root:, previous: first)
+        third = load(leaf: logging, root:, previous: second)
+
+        expect(second.memory.uses['Root'].equal?(first.memory.uses['Root'])).to be true
+        expect(third.memory.uses['Root'].equal?(second.memory.uses['Root'])).to be false
+      end
+    end
   end
 end

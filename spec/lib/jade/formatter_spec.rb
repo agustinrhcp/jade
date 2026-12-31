@@ -1254,5 +1254,84 @@ module Jade
         JADE
       end
     end
+
+    context 'a uses line on a function' do
+      let(:text) do
+        <<~JADE.strip
+          def load(id: Uuid) -> Task(Refs, AppError)
+            uses Sql.read,Sql.write
+            fetch(id)
+          end
+        JADE
+      end
+
+      it 'sits under the signature, apart from the body' do
+        is_expected.to eql <<~JADE.strip
+          def load(id: Uuid) -> Task(Refs, AppError)
+            uses Sql.read, Sql.write
+
+            fetch(id)
+          end
+        JADE
+      end
+
+      context 'that is too long' do
+        let(:text) do
+          <<~JADE.strip
+            def load(id: Uuid) -> Task(Refs, AppError)
+              uses JadeSql::Runtime.port_execute_rows, JadeSql::Runtime.port_execute_count, Clock.time
+
+              fetch(id)
+            end
+          JADE
+        end
+
+        it 'breaks into one name a line' do
+          is_expected.to eql <<~JADE.strip
+            def load(id: Uuid) -> Task(Refs, AppError)
+              uses
+                JadeSql::Runtime.port_execute_rows,
+                JadeSql::Runtime.port_execute_count,
+                Clock.time
+
+              fetch(id)
+            end
+          JADE
+        end
+      end
+
+      context 'with comments' do
+        let(:text) do
+          <<~JADE.strip
+            def load(id: Uuid) -> Task(Refs, AppError)
+              # the ledger
+              uses
+                Sql.read, # rows
+                Sql.write # the pot
+
+              fetch(id)
+            end
+          JADE
+        end
+
+        it('keeps them') { is_expected.to eql text }
+      end
+    end
+
+    context 'uses () on a function and on the module line' do
+      let(:text) do
+        <<~JADE.strip
+          module Decide exposing (decide) uses ()
+
+          def decide(n: Int) -> Int
+            uses ()
+
+            n
+          end
+        JADE
+      end
+
+      it('round-trips') { is_expected.to eql text }
+    end
   end
 end
