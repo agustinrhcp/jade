@@ -55,9 +55,15 @@ module Jade
       # (`a op b op c` → [a, b, c]).
       def collect_chain(node, op)
         case node
-        in AST::InfixApplication(left:, operator: AST::InfixOperator(value: ^op), right:)
+        in AST::InfixApplication(
+          left:, operator: AST::InfixOperator(value: ^op) => operator, right:
+        )
           *earlier, last = collect_chain(left, op)
-          [*earlier, move_trailing_comments(from: left, to: last), right]
+          [
+            *earlier,
+            move_trailing_comments(from: left, to: last),
+            move_leading_comments(from: operator, to: right),
+          ]
         else
           [node]
         end
@@ -69,15 +75,24 @@ module Jade
           to.with(trailing_comments: from.trailing_comments)
       end
 
+      def move_leading_comments(from:, to:)
+        to.with(leading_comments: from.leading_comments + to.leading_comments)
+      end
+
       # Emit a chain ladder: head on its own line, each subsequent
       # operand prefixed by `op` indented one level deeper.
       def format_ladder(chain, op, indent, source:)
         chain[1..]
-          .map { format_node(it, source:) }
-          .map { continued(it, indent + 1) }
-          .map { "#{INDENT * (indent + 1)}#{op} #{it}" }
+          .map { format_rung(it, op, indent + 1, source:) }
           .then { [format_node(chain.first, indent:, source:), *it] }
           .join("\n")
+      end
+
+      def format_rung(operand, op, indent, source:)
+        format_node(operand.with(leading_comments: []), source:)
+          .then { continued(it, indent) }
+          .then { "#{INDENT * indent}#{op} #{it}" }
+          .then { format_leading_comments(operand, indent, source) + it }
       end
 
       # What follows an operand's first line belongs under the operator that
@@ -85,7 +100,7 @@ module Jade
       def continued(operand, indent)
         operand
           .split("\n")
-          .then { |(first, *rest)| [first, *rest.map { "#{INDENT * indent}#{it}" }] }
+          .then { |(first, *rest)| [first, *rest.map(&and_indent(indent))] }
           .join("\n")
       end
     end

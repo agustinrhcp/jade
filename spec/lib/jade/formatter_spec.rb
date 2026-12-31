@@ -1292,6 +1292,239 @@ module Jade
         end
       end
 
+      context 'comments last in a block or above a step' do
+        {
+          'last in a function' => <<~JADE,
+            def f -> Int
+              1 # c
+              # last
+
+              # really last
+            end
+          JADE
+          'last in the branches of an if' => <<~JADE,
+            if a then
+              1
+              # c
+            else
+              2
+              # d
+            end
+          JADE
+          'last in a lambda' => <<~JADE,
+            (x) -> {
+              x
+              # c
+            }
+          JADE
+          'last in a list' => <<~JADE,
+            [
+              1, # c
+              # last
+            ]
+          JADE
+          'last in a call' => <<~JADE,
+            g(
+              1,
+              # c
+            )
+          JADE
+          'last in a call with named fields' => <<~JADE,
+            P(
+              x: 1,
+              # c
+            )
+          JADE
+          'last in a record' => <<~JADE,
+            {
+              x: 1,
+              # c
+            }
+          JADE
+          'last in parentheses' => <<~JADE,
+            (
+              x
+              # c
+            )
+          JADE
+          'last in the parameters' => <<~JADE,
+            def f(
+              a: Int,
+              # c
+            ) -> Int
+              1
+            end
+          JADE
+          'after the return type' => <<~JADE,
+            def f(a: Int) -> Int # c
+              1
+            end
+          JADE
+          'last in a struct' => <<~JADE,
+            struct P = {
+              x: Int, # c
+              y: Int # d
+              # last
+            }
+          JADE
+          'last in a type' => <<~JADE,
+            type K
+              = A
+              | B(Int) # c
+              # | C
+          JADE
+          'last in a type of one variant' => <<~JADE,
+            type K
+              = A
+              # | B
+          JADE
+          'last in a uses block' => <<~JADE,
+            uses X::Y with
+              g : Int -> Int
+              # c
+            end
+          JADE
+          'last in an interface' => <<~JADE,
+            interface S(a) with
+              g : a -> Int
+              # c
+            end
+          JADE
+          'last in an implementation' => <<~JADE,
+            implements S(K) with
+              g: (k) -> { 1 }
+              # c
+            end
+          JADE
+          'around the branches of a case' => <<~JADE,
+            case a
+            # above one
+            in 1 then 2
+            # above two
+            in 2
+              3
+              # last in two
+            # above else
+            else 4
+            end
+          JADE
+          'between pipe steps' => <<~JADE,
+            a
+              # above g
+              |> g
+              # above h
+              |> h # c
+          JADE
+          'on imports' => <<~JADE,
+            module A exposing (f) # a
+
+            import B as C # b
+            # above D
+            import D exposing (x) # d
+            import E exposing (..) # e
+          JADE
+          'in an exposing list' => <<~JADE,
+            module A exposing (
+              # types
+              Zed, # c
+              Kind(..), # d
+              # functions
+              f,
+              # last
+            )
+
+            type Zed = Zed
+          JADE
+          'last in the file' => <<~JADE,
+            module A exposing (f)
+
+            def f -> Int
+              1
+            end
+
+
+            # c
+
+            # d
+          JADE
+        }.each do |(place, code)|
+          context place do
+            let(:text) { code.chomp }
+            it { is_expected.to eql text }
+          end
+        end
+      end
+
+      context 'comments in the declarations after a type' do
+        let(:text) { <<~JADE.chomp }
+          module A exposing (f)
+
+          type One = One
+
+
+          struct P = {
+            # above x
+            x: Int,
+            y: Int
+          }
+
+
+          type Two = Two
+
+
+          type alias Q = {
+            # above x
+            x: Int
+          }
+
+
+          type Three
+            = Three
+            # | Four
+            # | Five
+
+
+          def f(
+            # above a
+            a: Int,
+          ) -> Int
+            1
+          end
+
+
+          type Six = Six
+
+
+          # about g
+          def g -> Int
+            1
+          end
+        JADE
+
+        it { is_expected.to eql text }
+      end
+
+      context 'a comment alone in a call, a list or the parameters' do
+        let(:text) { "def f(\n  # a\n) -> Int\n  g(\n    # b\n  )\n  [\n    # c\n  ]\nend" }
+        it { is_expected.to eql text }
+      end
+
+      context 'an indented comment some lines below a type' do
+        let(:text) { "module A exposing (f)\n\ntype K = A\n\n\n" \
+          "  # about f\ndef f -> Int\n  1\nend" }
+        it { is_expected.to eql text.sub('  # about f', '# about f') }
+      end
+
+      context 'a blank line inside a pipe step' do
+        let(:text) { "a\n  |> g((x) -> {\n    y = x\n\n    y\n  })\n  |> h" }
+        it { is_expected.to eql text }
+      end
+
+      context 'a blank line after a character of several bytes' do
+        let(:text) { "def f -> Int\n  x = \"—é\"\n  y = 1\n\n  x\nend" }
+        it { is_expected.to eql text }
+      end
+
       context 'a banner separated from the declaration it precedes' do
         let(:text) do
           <<~JADE.strip

@@ -26,10 +26,8 @@ module Jade
 
       [
         ['that would swallow code', "  # one\n  a + # why\n    1"],
-        ['that would be dropped', "  # one\n  [\n    1,\n    # why\n  ]"],
-        ['that ends a struct', "  1\nend\n\n\nstruct P = {\n  x: Int\n  # why\n}\n\n\ndef g -> Int\n  1"],
-        ['that ends a branch', "  if x then\n    1\n    # why\n  else\n    2\n  end"],
-        ['that ends a body', "  1\n  # why\nend\n\n\ndef g -> Int\n  1"],
+        ['that would be dropped', "  # one\n  a\n    # why\n    + 1"],
+        ['inside the arguments of a variant', "  1\nend\n\n\ntype T\n  = A\n  | B(\n    # why\n    Int\n  )\n\n\ndef g -> Int\n  1"],
         ['that would be lost the next time', "  # one\n  a +\n    # why\n    1"],
       ].each do |(reason, body)|
         it "leaves alone a file with a comment #{reason}" do
@@ -43,7 +41,7 @@ module Jade
       end
 
       it 'names the first line that would lose its comment' do
-        write("  # one\n  x = [1,\n    # why\n  ]\n  y = [2,\n    # not\n  ]\n  # safe\n  x")
+        write("  # one\n  x = a\n    # why\n    + 1\n  y = a\n    # not\n    + 2\n  # safe\n  x")
 
         expect { expect { Fmt.run(['a.jd']) }.to exit_with(2) }
           .to output(/\Aa\.jd:6:/).to_stderr

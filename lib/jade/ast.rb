@@ -572,6 +572,12 @@ module Jade
       end
     end
 
+    def exposing
+      ->((lparen, exposed, rparen)) do
+        exposed.with(range: lparen.range.begin...rparen.range.end)
+      end
+    end
+
     def expose_all
       ->(dot_dot) do
         ExposeAll[dot_dot.range]

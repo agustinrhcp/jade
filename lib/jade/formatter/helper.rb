@@ -92,6 +92,12 @@ module Jade
           .then { it + "\n" }
       end
 
+      def format_dangling_comments(node, indent, source)
+        node
+          .with(leading_comments: node.dangling_comments)
+          .then { format_leading_comments(it, indent, source) }
+      end
+
       def leading_comment_blocks(node, source)
         source ? node.leading_comment_groups(source) : [node.leading_comments]
       end
@@ -128,16 +134,24 @@ module Jade
 
       # Inline when it fits, has no trailing-comma hint and no comment;
       # one item per line otherwise.
-      def format_delimited(items, open, close, trailing_comma, indent, pad: '')
+      def format_delimited(
+        items, open, close, trailing_comma, indent, pad: '', dangling: ''
+      )
         inline = "#{open}#{pad}#{join_inline(items)}#{pad}#{close}"
 
         if trailing_comma ||
             items.any?(&:commented?) ||
+            !dangling.empty? ||
             too_long?(inline, indent)
-          "#{open}\n#{join_lines(items, 1)}\n#{close}".then(&and_indent(indent))
+          join_block(open, join_lines(items, 1), dangling + close)
+            .then(&and_indent(indent))
         else
           inline.then(&and_indent(indent))
         end
+      end
+
+      def join_block(open, lines, close)
+        [open, lines, close].reject(&:empty?).join("\n")
       end
 
       def format_pattern(node, source: nil)
@@ -148,7 +162,7 @@ module Jade
       # record breaks the same way as the `struct` beside it.
       def format_record_declaration(header, body, indent, source:)
         case body
-        in AST::TypeRecord(fields:, row_var:) if multiline_record?(fields)
+        in AST::TypeRecord(fields:, row_var:) if multiline_record?(body)
           open_brace = row_var ? "{ #{row_var.name} |" : "{"
           fields_str = fields
             .map { |key, type| format_field_type(key, type, source:) }
@@ -156,24 +170,29 @@ module Jade
 
           and_indent(indent)
             .call("#{header} #{open_brace}")
-            .then { "#{it}\n#{fields_str}\n#{INDENT * indent}}" }
+            .then { "#{it}\n#{fields_str}\n" }
+            .then { it + format_dangling_comments(body, indent + 1, source) }
+            .then { "#{it}#{INDENT * indent}}" }
 
         else
           "#{header} #{format_type(body)}".then(&and_indent(indent))
         end
       end
 
-      def format_with_block(header, functions, indent, source:)
-        [
+      def format_with_block(header, node, indent, source:)
+        join_block(
           header.then(&and_indent(indent)),
-          format_items(functions, source:)
+          format_items(node.functions, source:)
             .then { join_lines(it, indent + 1, last_comma: '') },
-          "end".then(&and_indent(indent)),
-        ].join("\n")
+          format_dangling_comments(node, indent + 1, source) +
+            "end".then(&and_indent(indent)),
+        )
       end
 
-      def multiline_record?(fields)
-        fields.size > 1 || fields.each_value.any? { commented?(it) }
+      def multiline_record?(record)
+        record.fields.size > 1 ||
+          record.dangling_comments.any? ||
+          record.fields.each_value.any? { commented?(it) }
       end
 
       def format_field_type(key, type, source:)
@@ -193,8 +212,8 @@ module Jade
         Type.format_atom(node)
       end
 
-      def format_exposing(node, indent: 0)
-        Exposing.format(node, indent:)
+      def format_exposing(node, source:, indent: 0)
+        Exposing.format(node, source:, indent:)
       end
     end
   end

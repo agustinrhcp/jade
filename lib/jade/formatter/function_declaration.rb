@@ -5,12 +5,11 @@ module Jade
       extend Helper
 
       def format(node, indent:, source:)
-        node => AST::FunctionDeclaration(
-          name:, params:, return_type:, body:
-        )
+        node => AST::FunctionDeclaration(return_type:, body:)
 
         [
-          format_signature(name, params, return_type, indent, source:),
+          format_signature(node, indent, source:) +
+            format_trailing_comment(return_type),
           format_node(body, indent: indent + 1, source:),
           "end".then(&and_indent(indent)),
         ].join("\n")
@@ -24,11 +23,12 @@ module Jade
       #   - else if there are params, break params multi-line with
       #     `-> Type` on the close-paren line.
       #   - else live with the long line.
-      def format_signature(name, params, return_type, indent, source:)
+      def format_signature(node, indent, source:)
+        node => AST::FunctionDeclaration(name:, params:, return_type:)
         return_str    = format_type_atom(return_type)
 
-        if params.any? { commented?(it) }
-          return format_params_multi(name, params, return_str, indent, source:)
+        if node.dangling_comments.any? || params.any? { commented?(it) }
+          return format_params_multi(node, return_str, indent, source:)
         end
 
         params_inline = format_params_inline(params, source:)
@@ -41,7 +41,7 @@ module Jade
 
         return inline.then(&and_indent(indent)) if params.empty?
 
-        format_params_multi(name, params, return_str, indent, source:)
+        format_params_multi(node, return_str, indent, source:)
       end
 
       def format_params_inline(params, source:)
@@ -61,15 +61,16 @@ module Jade
           .then(&and_indent(indent))
       end
 
-      def format_params_multi(name, params, return_str, indent, source:)
-        params_lines = format_items(params, source:)
+      def format_params_multi(node, return_str, indent, source:)
+        params_lines = format_items(node.params, source:)
           .then { join_lines(it, indent + 1) }
 
-        [
-          "def #{name}(".then(&and_indent(indent)),
+        join_block(
+          "def #{node.name}(".then(&and_indent(indent)),
           params_lines,
-          ") -> #{return_str}".then(&and_indent(indent)),
-        ].join("\n")
+          format_dangling_comments(node, indent + 1, source) +
+            ") -> #{return_str}".then(&and_indent(indent)),
+        )
       end
     end
   end
