@@ -25,9 +25,8 @@ module Jade
               return native_eq(constraint, type_vars) if variants.empty?
 
               concrete = variants
-                .flat_map(&:args)
-                .reject { it in Symbol::Variable }
-                .map { instantiate(it, {}, registry) }
+                .flat_map { variant_arg_types(it, type_vars, registry) }
+                .reject { it in Type::Var }
                 .uniq
 
 
@@ -72,7 +71,8 @@ module Jade
             end
 
             def build_variant_case(variant, index_map, concrete, registry, origin)
-              field_count = variant.args.length
+              arg_types   = variant_arg_types(variant, index_map.keys, registry)
+              field_count = arg_types.length
 
               left_vars  = (0...field_count).map { |i| "l#{i}" }
               right_vars = (0...field_count).map { |i| "r#{i}" }
@@ -81,12 +81,12 @@ module Jade
               right_pattern = [:constructor, variant.qualified_name, right_vars]
 
               comparisons =
-                variant.args.each_with_index.map do |arg_type, i|
+                arg_types.each_with_index.map do |arg_type, i|
                   idx =
                     case arg_type
-                    in Symbol::Variable(name:) then index_map[name]
+                    in Type::Var(id:) then index_map[id]
                     else
-                    index_map.size + concrete.index(instantiate(arg_type, {}, registry))
+                    index_map.size + concrete.index(arg_type)
                     end
 
                   [:call,

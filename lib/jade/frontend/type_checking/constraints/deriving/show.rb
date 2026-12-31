@@ -99,9 +99,8 @@ module Jade
               variants  = symbol.variants.map { registry.lookup(it) }
 
               concrete = variants
-                .flat_map(&:args)
-                .reject { it in Symbol::Variable }
-                .map { instantiate(it, {}, registry) }
+                .flat_map { variant_arg_types(it, type_vars, registry) }
+                .reject { it in Type::Var }
                 .uniq
 
               return failed(constraint, entry_name) if variants.empty?
@@ -136,26 +135,39 @@ module Jade
             end
 
             def variant_case(variant, index_map, concrete, registry)
-              vars = (0...variant.args.length).map { |i| "a#{i}" }
+              arg_types = variant_arg_types(variant, index_map.keys, registry)
+              vars = arg_types.each_index.map { |i| "a#{i}" }
               name = variant.qualified_name.split('.').last
               pattern = [:constructor, variant.qualified_name, vars]
 
               return [pattern, [name]] if vars.empty?
 
-              rendered = variant.args.each_with_index.map do |arg_type, i|
+              rendered = arg_types.each_with_index.map do |arg_type, i|
                 idx =
                   case arg_type
-                  in Symbol::Variable(name: var_name) then index_map[var_name]
+                  in Type::Var(id:) then index_map[id]
                   else
-                    index_map.size + concrete.index(instantiate(arg_type, {}, registry))
+                    index_map.size + concrete.index(arg_type)
                   end
 
                 shown(idx, [:var, vars[i]])
               end
 
-              parts = [name, '('] + intersperse(rendered, ', ') + [')']
+              parts = [name, '('] + intersperse(labelled(variant, rendered), ', ') + [')']
 
               [pattern, [concat(parts)]]
+            end
+
+            def labelled(variant, rendered)
+              case variant.args
+              in [Symbol::RecordType(fields:)]
+                fields
+                  .keys
+                  .zip(rendered)
+                  .map { |field, value| concat(["#{field}: ", value]) }
+              else
+                rendered
+              end
             end
 
             def intersperse(items, separator)
