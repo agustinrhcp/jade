@@ -15,7 +15,7 @@ module Jade
           "(#{type_params.map(&:name).join(', ')})"
         header = "type #{name}#{params_str}"
 
-        if variants.one? && !commented?(variants.first)
+        if one_line?(variants)
           "#{header} = #{format_node(variants.first, source:)}"
             .then(&and_indent(indent))
         else
@@ -29,10 +29,16 @@ module Jade
 
       private
 
+      def one_line?(variants)
+        variants in [{ leading_comments: [], dangling_comments: [] }]
+      end
+
       def format_variant(variant, index, source)
         format_node(variant.with(leading_comments: []), source:)
           .then { "#{index.zero? ? '=' : '|'} #{it}" }
-          .then { format_leading_comments(variant, 0, source) + it }
+          .then { format_leading_comments(variant, 0, source) + it + "\n" }
+          .then { it + format_dangling_comments(variant, 0, source) }
+          .chomp
       end
     end
 
@@ -102,8 +108,10 @@ module Jade
         node => AST::ImportDeclaration(module_name:, as:, exposing:)
 
         parts = ["import #{module_name}"]
-        parts << "as #{as.as}" if as
-        parts << format_exposing(exposing) unless exposing in AST::ExposeNone | nil
+        parts << "as #{as.as}#{format_trailing_comment(as)}" if as
+        unless exposing in AST::ExposeNone | nil
+          parts << format_exposing(exposing, source:)
+        end
 
         parts.join(' ').then(&and_indent(indent))
       end
@@ -114,10 +122,10 @@ module Jade
       extend Helper
 
       def format(node, indent:, source:)
-        node => AST::InteropImportDeclaration(module: interop_module, functions:)
+        node => AST::InteropImportDeclaration(module: interop_module)
 
         "uses #{interop_module.name} with"
-          .then { format_with_block(it, functions, indent, source:) }
+          .then { format_with_block(it, node, indent, source:) }
       end
     end
 
@@ -126,10 +134,10 @@ module Jade
       extend Helper
 
       def format(node, indent:, source:)
-        node => AST::InterfaceDeclaration(name:, type_param:, functions:)
+        node => AST::InterfaceDeclaration(name:, type_param:)
 
         "interface #{name}(#{type_param.name}) with"
-          .then { format_with_block(it, functions, indent, source:) }
+          .then { format_with_block(it, node, indent, source:) }
       end
     end
 
@@ -138,13 +146,13 @@ module Jade
       extend Helper
 
       def format(node, indent:, source:)
-        node => AST::Implementation(interface:, applied_type:, extends:, functions:)
+        node => AST::Implementation(interface:, applied_type:, extends:)
 
         extends_str = extends.empty? ? "" : " extends #{extends.join(', ')}"
         header = "implements #{interface}(#{format_type(applied_type)})" \
           "#{extends_str} with"
 
-        format_with_block(header, functions, indent, source:)
+        format_with_block(header, node, indent, source:)
       end
     end
 

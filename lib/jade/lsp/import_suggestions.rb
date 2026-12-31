@@ -65,13 +65,13 @@ module Jade
       end
 
       def line_end(node, source)
-        source.text.byteindex("\n", statement_end(node, source)) || source.text.bytesize
+        source.text.byteindex("\n", statement_end(node)) || source.text.bytesize
       end
 
-      def statement_end(node, source)
+      def statement_end(node)
         case node
         in { exposing: AST::ExposeAll | AST::ExposeList => exposing }
-          closing_paren(source, exposing.range.begin)
+          exposing.range.end
 
         in AST::ImportDeclaration(as:, range:)
           (as || node).range.end
@@ -79,18 +79,6 @@ module Jade
         in AST::Module(name:, range:)
           range.begin + name.bytesize
         end
-      end
-
-      def closing_paren(source, inside)
-        Lexer
-          .tokenize(source)
-          .select { it.range.begin >= inside && %i[lparen rparen].include?(it.type) }
-          .reduce(1) do |depth, token|
-            next depth + 1 if token.type == :lparen
-            break token.range.end if depth == 1
-
-            depth - 1
-          end
       end
     end
   end

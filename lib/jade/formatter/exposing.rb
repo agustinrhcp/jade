@@ -4,25 +4,33 @@ module Jade
       extend self
       extend Helper
 
-      def format(node, indent: 0)
+      def format(node, source:, indent: 0)
         case node
         in AST::ExposeAll
-          "exposing (..)"
+          "exposing (..)#{format_trailing_comment(node)}"
 
         in AST::ExposeNone | nil
           ""
 
         in AST::ExposeList(items:, trailing_comma:)
-          item_strs = sort(items).map { format_item(it) }
-          inline    = "exposing (#{item_strs.join(', ')})"
-
-          if trailing_comma || too_long?(inline, indent)
-            inner = item_strs.map { "#{INDENT * (indent + 1)}#{it}," }.join("\n")
-            "exposing (\n#{inner}\n#{INDENT * indent})"
-          else
-            inline
-          end
+          format_delimited(
+            arrange(items).map { build_item(it, source) },
+            'exposing (', ')', trailing_comma, indent,
+            dangling: format_dangling_comments(node, 1, source),
+          ) + format_trailing_comment(node)
         end
+      end
+
+      def arrange(items)
+        items.any? { commented?(it) } ? items : sort(items)
+      end
+
+      def build_item(node, source)
+        Helper::Item[
+          format_leading_comments(node, 0, source) + format_item(node),
+          format_trailing_comment(node),
+          commented?(node),
+        ]
       end
 
       # Types and constructors first, then values — both alphabetised.

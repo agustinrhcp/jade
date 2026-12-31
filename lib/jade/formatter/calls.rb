@@ -13,7 +13,9 @@ module Jade
         callee_str = format_node(callee, source:)
         items      = format_items(args, source:)
 
-        Calls::Call[callee_str, items, indent].then do |call|
+        dangling   = format_dangling_comments(node, indent + 1, source)
+
+        Calls::Call[callee_str, items, dangling, indent].then do |call|
           Calls.render(call, trailing_comma, opened_last: Calls.render_open(args.last, source))
         end
       end
@@ -29,7 +31,9 @@ module Jade
         callee_str = format_node(callee, source:)
         items      = format_items(fields, source:)
 
-        Calls::Call[callee_str, items, indent].then do |call|
+        dangling   = format_dangling_comments(node, indent + 1, source)
+
+        Calls::Call[callee_str, items, dangling, indent].then do |call|
           Calls.render(call, trailing_comma, opened_last: Calls.render_open_field(fields.last, source))
         end
       end
@@ -45,7 +49,11 @@ module Jade
 
       # A rendered call, before the decision of how to lay it out: the callee,
       # its already-formatted arguments, and the column they sit at.
-      Call = Data.define(:callee, :items, :indent)
+      Call = Data.define(:callee, :items, :dangling, :indent) do
+        def commented?
+          !dangling.empty? || items.any?(&:commented?)
+        end
+      end
 
       def huggable?(node)
         HUGGABLE.any? { node.is_a?(it) }
@@ -62,7 +70,7 @@ module Jade
       end
 
       def render(call, trailing_comma, opened_last: nil)
-        return explode(call) if call.items.any?(&:commented?)
+        return explode(call) if call.commented?
 
         case [trailing_comma, inline(call), opened_last]
         in [false, String => fits, _] then fits
@@ -96,8 +104,11 @@ module Jade
       end
 
       def explode(call)
-        join_lines(call.items, call.indent + 1)
-          .then { "#{indent_callee(call)}(\n#{it}\n#{INDENT * call.indent})" }
+        join_block(
+          "#{indent_callee(call)}(",
+          join_lines(call.items, call.indent + 1),
+          "#{call.dangling}#{INDENT * call.indent})",
+        )
       end
 
       def indent_callee(call)

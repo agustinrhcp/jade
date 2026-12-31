@@ -497,11 +497,11 @@ module Jade
     parser(:exposing) {
       (type(:exposing).skip >>
           (
-            type(:lparen).skip >>
+            type(:lparen) >>
             (expose_list | expose_all).expecting('a name to expose, or `..`') >>
-            type(:rparen).skip
+            type(:rparen)
           ).commit
-      ) | expose_none
+      ).map(&AST.exposing) | expose_none
     }
 
     parser(:expose_none) { none.map(&AST.expose_none) }

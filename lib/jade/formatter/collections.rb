@@ -12,6 +12,7 @@ module Jade
         format_delimited(
           format_items(items, source:),
           '(', ')', trailing_comma, indent,
+          dangling: format_dangling_comments(node, 1, source),
         )
       end
     end
@@ -26,6 +27,7 @@ module Jade
         format_delimited(
           format_items(items, source:),
           '[', ']', trailing_comma || open, indent,
+          dangling: format_dangling_comments(node, 1, source),
         )
       end
     end
@@ -40,6 +42,7 @@ module Jade
         format_delimited(
           format_items(fields, source:),
           '{', '}', trailing_comma || open, indent, pad: ' ',
+          dangling: format_dangling_comments(node, 1, source),
         )
       end
     end
@@ -55,6 +58,7 @@ module Jade
           format_items(fields, source:),
           "{ #{format_node(base, source:)} |",
           '}', trailing_comma, indent, pad: ' ',
+          dangling: format_dangling_comments(node, 1, source),
         )
       end
     end

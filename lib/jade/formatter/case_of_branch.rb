@@ -20,24 +20,26 @@ module Jade
         body       = unwrap_grouped_case_body(node.body)
         first      = body.expressions.first
         single     = body.expressions.length == 1
-        has_leading = !first.leading_comments.empty? ||
-          !body.leading_comments.empty?
+        commented  = [
+          first.leading_comments, body.leading_comments, body.dangling_comments,
+        ].any?(&:any?)
 
-        multi_line = ->(child) {
+        multi_line = -> {
           [
             (header + comment).then(&and_indent(indent)),
-            format_node(child, indent: indent + 1, source:),
+            format_node(body, indent: indent + 1, source:),
           ].join("\n")
         }
 
-        return multi_line.call(first) if single && first.is_a?(AST::CaseOf)
-        return multi_line.call(body) unless single && !has_leading
+        if !single || commented || first.is_a?(AST::CaseOf)
+          return multi_line.call
+        end
 
         first_str = format_node(first, source:)
         inline    = "#{header}#{inline_sep} #{first_str}"
 
         if !comment.empty? || first_str.include?("\n") || too_long?(inline, indent)
-          multi_line.call(first)
+          multi_line.call
         else
           inline.then(&and_indent(indent))
         end
@@ -53,7 +55,7 @@ module Jade
         return body unless first.is_a?(AST::Grouping) &&
           first.expression.is_a?(AST::CaseOf)
 
-        AST::Body.new(expressions: [first.expression], range: body.range)
+        body.with(expressions: [first.expression])
       end
     end
   end

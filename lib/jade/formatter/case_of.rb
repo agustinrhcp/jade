@@ -24,7 +24,8 @@ module Jade
         last_wildcard = i == all_branches.length - 1 &&
           branch.pattern.is_a?(AST::Pattern::Wildcard)
 
-        CaseOfBranch.format(branch, indent:, source:, as_else: last_wildcard)
+        format_leading_comments(branch, indent, source) +
+          CaseOfBranch.format(branch, indent:, source:, as_else: last_wildcard)
       end
     end
   end

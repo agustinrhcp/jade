@@ -5,12 +5,16 @@ module Jade
 
       SKIP_FIELDS = %i[range symbol id leading_comments trailing_comments dangling_comments].freeze
 
+      CONTAINERS = [
+        AST::Module, AST::Body, AST::CaseOfBranch, AST::TypeDeclaration,
+      ].freeze
+
       def attach(ast, comments, source)
         return ast if comments.empty?
 
         collect_nodes(ast)
           .reject { |n| n.range.nil? }
-          .then { Anchors.from_nodes(it) }
+          .then { Anchors.from_nodes(it, root: ast) }
           .then { build_map(comments, it, source) }
           .then { reattach(ast, it) }
       end
@@ -50,23 +54,68 @@ module Jade
           CommentEntry::Trailing.new(node_id: before.id, comment:)
 
         elsif !starts_block?(comment, source) ||
-            (next_node && ends_block?(comment, next_node, source))
+            before_dots?(comment, next_node, source)
           nil
+
+        elsif ends_block?(comment, next_node, source)
+          enclosing_block(comment, anchors)
+            &.then { CommentEntry::Dangling.new(node_id: it.id, comment:) }
+
+        elsif continues_variant?(before, comment, source)
+          CommentEntry::Dangling.new(node_id: before.id, comment:)
+
+        elsif (body = body_above_branch(comment, next_node, anchors, source))
+          CommentEntry::Dangling.new(node_id: body.id, comment:)
 
         elsif next_node
           CommentEntry::Leading.new(node_id: next_node.id, comment:)
 
         else
-          enclosing = smallest_enclosing(comment.range.begin, anchors.by_begin)
-          CommentEntry::Dangling.new(node_id: enclosing.id, comment:) if enclosing
+          CommentEntry::Dangling.new(node_id: anchors.root.id, comment:)
         end
+      end
+
+      def enclosing_block(comment, anchors)
+        smallest_enclosing(comment.range.begin, anchors.by_begin)
+          &.then { last_body(it, comment.range.begin) || it }
+      end
+
+      def body_above_branch(comment, next_node, anchors, source)
+        return unless next_node.is_a?(AST::CaseOfBranch)
+        return unless column(comment, source) > column(next_node, source)
+
+        smallest_enclosing(comment.range.begin, anchors.by_begin)
+          .then { last_body(it, comment.range.begin) }
+      end
+
+      def continues_variant?(before, comment, source)
+        before.is_a?(AST::VariantDeclaration) &&
+          source
+            .text
+            .byteslice(before.range.end...comment.range.begin)
+            .match?(/\A(\s*\))?[ \t]*(#.*)?\n([ \t]+#.*\n)*[ \t]+\z/)
+      end
+
+      def last_body(node, pos)
+        case node
+        in AST::FunctionDeclaration | AST::Lambda then [node.body]
+        in AST::IfThenElse then [node.if_branch, node.else_branch]
+        in AST::CaseOf then node.branches.map(&:body)
+        else []
+        end
+          .select { it.range.end <= pos }
+          .last
+      end
+
+      def column(anchor, source)
+        anchor.range.begin - line_start(anchor.range.begin, source)
       end
 
       def ends_line?(node, comment, source)
         source
           .text
           .byteslice(node.range.end...comment.range.begin)
-          .match?(/\A[ \t,)\]}]*\z/)
+          .match?(/\A(\(\.\.\))?[ \t,)\]}]*\z/)
       end
 
       def starts_block?(comment, source)
@@ -77,10 +126,19 @@ module Jade
       end
 
       def ends_block?(comment, next_node, source)
+        text_between(comment, next_node, source)
+          .match?(/\A(\s|#.*$)*([)\]}]|(end|else)\b)/)
+      end
+
+      def before_dots?(comment, next_node, source)
+        text_between(comment, next_node, source)
+          .match?(/\A(\s|#.*$)*\.\./)
+      end
+
+      def text_between(comment, next_node, source)
         source
           .text
-          .byteslice(comment.range.end...next_node.range.begin)
-          .match?(/\A(\s|#.*$)*([)\]}]|(end|else)\b)/)
+          .byteslice(comment.range.end...next_node&.range&.begin)
       end
 
       def line_start(pos, source)
@@ -109,8 +167,10 @@ module Jade
 
       def smallest_enclosing(pos, sorted_nodes)
         sorted_nodes
-          .select { |n| n.range.cover?(pos) }
-          .min_by { |n| n.range.size }
+          .bsearch_index { |n| n.range.begin > pos }
+          .then { sorted_nodes[...it] }
+          .reverse_each
+          .find { |n| n.range.cover?(pos) }
       end
 
       def reattach(node, map)
@@ -135,17 +195,18 @@ module Jade
         end
       end
 
-      Anchors = Data.define(:by_begin, :by_end) do
+      Anchors = Data.define(:root, :by_begin, :by_end) do
         # Outermost first, so `x = f(y)` anchors on the Assign rather
         # than the pattern nested inside it.
-        def self.from_nodes(nodes)
+        def self.from_nodes(nodes, root:)
           new(
+            root:,
             by_begin: nodes
               .each_with_index
               .sort_by { |n, depth| [n.range.begin, -n.range.size, depth] }
               .map(&:first),
             by_end: nodes
-              .reject { it.is_a?(AST::Body) || it.is_a?(AST::CaseOfBranch) }
+              .reject { |n| CONTAINERS.any? { n.is_a?(it) } }
               .each_with_index
               .sort_by { |n, depth| [n.range.end, n.range.size, -depth] }
               .map(&:first),

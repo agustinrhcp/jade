@@ -48,6 +48,7 @@ module Jade
       def multi?(body)
         body.expressions.length > 1 ||
           !body.leading_comments.empty? ||
+          !body.dangling_comments.empty? ||
           commented?(body.expressions.first)
       end
 
