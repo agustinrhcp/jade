@@ -719,6 +719,76 @@ module Jade
         end
       end
 
+      describe 'kwargs on a constructor written with its module' do
+        before do
+          test_compiler.write(<<~JADE)
+            module Shape exposing (Point(..), Kind(..), width)
+
+            struct Point = {
+              x: Int,
+              y: Int
+            }
+
+
+            type Kind
+              = Box({ w: Int })
+
+
+            def width(kind: Kind) -> Int
+              case kind
+              in Box({ w: }) then w
+              end
+            end
+          JADE
+        end
+
+        def compile(result, body)
+          test_compiler.require(<<~JADE)
+            module M exposing (f)
+
+            import Shape as S
+
+
+            def f -> #{result}
+              #{body}
+            end
+          JADE
+        end
+
+        it 'builds a struct, whatever the order of the fields' do
+          compile('Int', 'S.Point(y: 2, x: 1).x')
+
+          expect(M.f).to eql 1
+        end
+
+        it 'builds a variant' do
+          compile('Int', 'S.width(S.Box(w: 3))')
+
+          expect(M.f).to eql 3
+        end
+
+        it 'takes placeholders' do
+          compile('Int', '(1 |> S.Point(y: 0, x: _)).x')
+
+          expect(M.f).to eql 1
+        end
+
+        it 'checks the fields' do
+          expect { compile('Int', 'S.Point(x: 1, y: 2, z: 3).x') }
+            .to raise_error(CompilationError, /`Point` has no field `z`/)
+        end
+
+        it 'is refused on a tuple' do
+          expect { compile('Int', 'Tuple.first(Tuple.Tuple2(a: 1, b: 2))') }
+            .to raise_error(CompilationError, /`Tuple2` has no field `a`/)
+        end
+
+        it 'is refused on a function' do
+          expect { compile('Int', 'S.width(kind: S.Box(w: 1))') }
+            .to raise_error(CompilationError, /Keyword-argument syntax is only valid/)
+        end
+      end
+
       describe 'kwargs validation' do
         def compile(body)
           source = <<~JADE
