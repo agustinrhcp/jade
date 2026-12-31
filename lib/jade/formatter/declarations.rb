@@ -15,18 +15,24 @@ module Jade
           "(#{type_params.map(&:name).join(', ')})"
         header = "type #{name}#{params_str}"
 
-        if variants.size == 1
+        if variants.one? && !commented?(variants.first)
           "#{header} = #{format_node(variants.first, source:)}"
             .then(&and_indent(indent))
         else
-          inner = INDENT * (indent + 1)
-          variants_str = variants
-            .map { format_node(it, source:) }
-            .map.with_index { |v, i| "#{inner}#{i == 0 ? '=' : '|'} #{v}" }
-            .join("\n")
-
-          "#{and_indent(indent).call(header)}\n#{variants_str}"
+          variants
+            .map.with_index { |v, i| format_variant(v, i, source) }
+            .map(&and_indent(1))
+            .then { [header, *it].join("\n") }
+            .then(&and_indent(indent))
         end
+      end
+
+      private
+
+      def format_variant(variant, index, source)
+        format_node(variant.with(leading_comments: []), source:)
+          .then { "#{index.zero? ? '=' : '|'} #{it}" }
+          .then { format_leading_comments(variant, 0, source) + it }
       end
     end
 
@@ -68,7 +74,7 @@ module Jade
           "(#{type_params.map(&:name).join(', ')})"
         header = "struct #{name}#{params_str} ="
 
-        format_record_declaration(header, record_type, indent)
+        format_record_declaration(header, record_type, indent, source:)
       end
     end
 
@@ -83,7 +89,8 @@ module Jade
           "" :
           "(#{type_params.map(&:name).join(', ')})"
 
-        format_record_declaration("type alias #{name}#{params_str} =", body_type, indent)
+        "type alias #{name}#{params_str} ="
+          .then { format_record_declaration(it, body_type, indent, source:) }
       end
     end
 
@@ -109,15 +116,8 @@ module Jade
       def format(node, indent:, source:)
         node => AST::InteropImportDeclaration(module: interop_module, functions:)
 
-        funcs_str = functions
-          .map { format_node(it, source:).then(&and_indent(indent + 1)) }
-          .join(",\n")
-
-        [
-          "uses #{interop_module.name} with".then(&and_indent(indent)),
-          funcs_str,
-          "end".then(&and_indent(indent)),
-        ].join("\n")
+        "uses #{interop_module.name} with"
+          .then { format_with_block(it, functions, indent, source:) }
       end
     end
 
@@ -128,15 +128,8 @@ module Jade
       def format(node, indent:, source:)
         node => AST::InterfaceDeclaration(name:, type_param:, functions:)
 
-        fns_str = functions
-          .map { format_node(it, indent: indent + 1, source:) }
-          .join(",\n")
-
-        [
-          "interface #{name}(#{type_param.name}) with".then(&and_indent(indent)),
-          fns_str,
-          "end".then(&and_indent(indent)),
-        ].join("\n")
+        "interface #{name}(#{type_param.name}) with"
+          .then { format_with_block(it, functions, indent, source:) }
       end
     end
 
@@ -150,15 +143,8 @@ module Jade
         extends_str = extends.empty? ? "" : " extends #{extends.join(', ')}"
         header = "implements #{interface}(#{format_type(applied_type)})" \
           "#{extends_str} with"
-        fns_str = functions
-          .map { format_node(it, indent: indent + 1, source:) }
-          .join(",\n")
 
-        [
-          header.then(&and_indent(indent)),
-          fns_str,
-          "end".then(&and_indent(indent)),
-        ].join("\n")
+        format_with_block(header, functions, indent, source:)
       end
     end
 

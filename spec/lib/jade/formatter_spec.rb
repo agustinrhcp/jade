@@ -1223,6 +1223,75 @@ module Jade
         end
       end
 
+      context 'comments inside a declaration' do
+        {
+          'on struct fields' => <<~JADE,
+            struct P = {
+              # banner
+
+              # above x
+              x: Int, # c
+              y: Maybe(Int) # d
+            }
+          JADE
+          'on the only field of a struct' => <<~JADE,
+            struct P = {
+              x: Int # c
+            }
+          JADE
+          'on the fields of a type alias' => <<~JADE,
+            type alias P = {
+              x: Int, # c
+              y: Int
+            }
+          JADE
+          'on variants' => <<~JADE,
+            type K
+              # above A
+              = A # c
+              # above B
+              | B(Int) # d
+          JADE
+          'above the only variant' => <<~JADE,
+            type K
+              # above A
+              = A
+          JADE
+          'on parameters' => <<~JADE,
+            def f(
+              # above a
+              a: Int, # c
+              b: Maybe(Int), # d
+            ) -> Int
+              1
+            end
+          JADE
+          'on ports' => <<~JADE,
+            uses X::Y with
+              g : Int -> Int, # c
+              h : Int -> Int # d
+            end
+          JADE
+          'on interface functions' => <<~JADE,
+            interface S(a) with
+              g : a -> Int, # c
+              h : a -> Int # d
+            end
+          JADE
+          'on implementation functions' => <<~JADE,
+            implements S(K) with
+              g: (k) -> { 1 }, # c
+              h: (k) -> { 2 } # d
+            end
+          JADE
+        }.each do |(place, code)|
+          context place do
+            let(:text) { code.chomp }
+            it { is_expected.to eql text }
+          end
+        end
+      end
+
       context 'a banner separated from the declaration it precedes' do
         let(:text) do
           <<~JADE.strip

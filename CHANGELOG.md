@@ -64,6 +64,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`jade fmt` keeps the comments inside a declaration**: on struct and `type
+  alias` fields, `type` variants, parameters, and the functions of `uses`,
+  `interface` and `implements`. A comment left last in a block moved out of it;
+  such a file is now left alone.
 - **`jade fmt` keeps a comment at the end of a line in a function body.**
   `g(1) # why` became `g(1 # why)`. A comment above a named field is kept too.
 - **`jade fmt` no longer loses comments or breaks code.** Where it would, it
