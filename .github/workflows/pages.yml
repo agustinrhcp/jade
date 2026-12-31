@@ -58,7 +58,7 @@ jobs:
       - name: Stage the site
         run: |
           mkdir -p _site/vendor
-          cp web/index.html web/style.css web/playground.js _site/
+          cp web/index.html web/style.css web/playground.js web/toys.js _site/
           cp web/vendor/ruby-wasm.umd.js \
              web/vendor/ruby+stdlib.wasm \
              web/vendor/lib-bundle.json \

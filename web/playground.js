@@ -136,7 +136,7 @@ export function attach({ editors, onResult, onStatus }) {
     try {
       await ensureVm();
     } catch (error) {
-      onStatus(`could not start the compiler — ${error.message}`, 'error');
+      onStatus(`could not start the compiler: ${error.message}`, 'error');
       return;
     }
 
@@ -146,7 +146,7 @@ export function attach({ editors, onResult, onStatus }) {
     try {
       result = compile(vm, editor.value);
     } catch (error) {
-      onStatus(`compiler crashed — ${error.message}`, 'error');
+      onStatus(`the compiler crashed: ${error.message}`, 'error');
       return;
     }
 

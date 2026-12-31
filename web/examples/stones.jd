@@ -1,0 +1,12 @@
+module Stones exposing (carve)
+
+struct Stone = {
+  name: String,
+  grams: Int,
+  origin: String
+}
+
+
+def carve(stone: Stone) -> Stone
+  { stone | grams: stone.grams - 1 }
+end
