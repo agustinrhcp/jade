@@ -88,7 +88,7 @@ module Jade
           Symbol.constructor(
             name.to_s,
             type_params.map { Symbol.var(it, nil) },
-            union_symbol,
+            union_symbol.to_ref,
             nil,
           )
             .with(module_name:)

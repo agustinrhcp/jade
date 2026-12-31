@@ -158,7 +158,7 @@ module Jade
         end
 
         def constructor_symbol(callee, registry)
-          callee in AST::ConstructorReference or return nil
+          callee in AST::ConstructorReference | AST::QualifiedAccess or return nil
 
           case registry.lookup(callee.symbol)
           in Symbol::Constructor => constructor then constructor
