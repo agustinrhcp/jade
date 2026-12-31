@@ -166,7 +166,7 @@ module Jade
 
       def on_code_action(state, message)
         params = message['params']
-        code_actions_for(state, params['textDocument']['uri'], params['range'])
+        suggest_imports(state, params['textDocument']['uri'], params['range'])
           .then { [state, [respond(message['id'], it)]] }
       end
 
@@ -217,7 +217,7 @@ module Jade
         Converters.inlay_hints_for(entry, start_offset..end_offset)
       end
 
-      def code_actions_for(state, uri, lsp_range)
+      def suggest_imports(state, uri, lsp_range)
         return [] unless state.registry
 
         rel = Converters.relative_path(uri, state.source_root)
