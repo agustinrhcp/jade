@@ -11,6 +11,10 @@ module Jade
       def message
         "formatting would lose the comment `#{@comment}`"
       end
+
+      def label
+        "lost here"
+      end
     end
 
     class BrokenOutputError < Jade::Error
@@ -21,6 +25,10 @@ module Jade
 
       def message
         "formatting would break the code: #{@cause.message}"
+      end
+
+      def label
+        "breaks when formatted"
       end
     end
   end
