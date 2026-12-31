@@ -771,5 +771,90 @@ module Jade
         end
       end
     end
+
+    describe 'two records of the same type, made in different places' do
+      before { test_compiler.require(source) }
+
+      let(:source) do
+        <<~JADE
+          module Orders exposing (parsed_is, passed_is)
+
+          import Decode
+
+
+          type alias Order = {
+            total: Int,
+            code: String
+          }
+
+
+          def parsed_is(json: String, code: String) -> Bool
+            case parse(json)
+            in Ok(order) then order == { total: 1, code: code }
+            in Err(_) then False
+            end
+          end
+
+
+          def parse(json: String) -> Result(Order, Decode.DecodeError)
+            Decode.from_json(json)
+          end
+
+
+          def passed_is(order: Order, code: String) -> Bool
+            order == { total: 1, code: code }
+          end
+        JADE
+      end
+
+      it 'compares one read from JSON with one written in Jade' do
+        expect(Orders.parsed_is('{"total":1,"code":"a"}', 'a')).to be true
+        expect(Orders.parsed_is('{"total":1,"code":"a"}', 'b')).to be false
+      end
+
+      it 'compares one passed from Ruby with one written in Jade' do
+        expect(Orders.passed_is({ 'total' => 1, 'code' => 'a' }, 'a')).to be true
+        expect(Orders.passed_is({ 'total' => 1, 'code' => 'a' }, 'b')).to be false
+      end
+    end
+
+    describe 'records whose field names run together the same way' do
+      before { test_compiler.require(source) }
+
+      let(:source) do
+        <<~JADE
+          module Runs exposing (first, ready, second, waiting)
+
+          def first -> Int
+            { a_b: 1, c: 2 }.a_b
+          end
+
+
+          def second -> Int
+            { a: 3, b_c: 4 }.b_c
+          end
+
+
+          def ready -> Bool
+            { ready?: True, a: 1 }.ready?
+          end
+
+
+          def waiting -> Int
+            { ready: 5, a: 1 }.ready
+          end
+        JADE
+      end
+
+      it 'keeps them apart' do
+        expect(Runs.first).to eq 1
+        expect(Runs.second).to eq 4
+      end
+
+      it 'takes a field ending in a question mark' do
+        expect(Runs.ready).to be true
+        expect(Runs.waiting).to eq 5
+      end
+    end
   end
 end

@@ -33,10 +33,6 @@ module Jade
     extend Helpers
     extend Context
 
-    def record_shape_constant(keys)
-      "Record_#{keys.join('_')}"
-    end
-
     def collect_record_shapes(node, shapes = ::Set.new)
       shapes << node.fields.map(&:key).sort if node.is_a?(AST::RecordLiteral)
 
@@ -99,7 +95,7 @@ module Jade
         shape_consts = collect_record_shapes(body)
           .sort
           .map { |keys|
-            "#{record_shape_constant(keys)} = #{record_class(keys)}"
+            "#{Runtime.record_name(keys)} = #{record_class(keys)}"
           }
 
         boundary_cache   = Boundary::Cache.collect(body, registry)
@@ -319,7 +315,7 @@ module Jade
           values = generate_many(sorted.map(&:value), registry)
 
           hoist_records? \
-            ? "#{record_shape_constant(keys)}[#{values}]"
+            ? "#{Runtime.record_name(keys)}[#{values}]"
             : "Jade::Runtime.record(#{keys.map { ":#{it}" }.join(', ')})[#{values}]"
         end
 
