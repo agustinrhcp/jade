@@ -26,6 +26,11 @@ module Jade
       #   - else live with the long line.
       def format_signature(name, params, return_type, indent, source:)
         return_str    = format_type_atom(return_type)
+
+        if params.any? { commented?(it) }
+          return format_params_multi(name, params, return_str, indent, source:)
+        end
+
         params_inline = format_params_inline(params, source:)
         inline        = "def #{name}#{params_inline} -> #{return_str}"
 
@@ -57,9 +62,8 @@ module Jade
       end
 
       def format_params_multi(name, params, return_str, indent, source:)
-        params_lines = params
-          .map { "#{format_node(it, source:)},".then(&and_indent(indent + 1)) }
-          .join("\n")
+        params_lines = format_items(params, source:)
+          .then { join_lines(it, indent + 1) }
 
         [
           "def #{name}(".then(&and_indent(indent)),

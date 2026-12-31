@@ -117,9 +117,12 @@ module Jade
         items.map(&:text).join(', ')
       end
 
-      def join_lines(items, indent)
+      def join_lines(items, indent, last_comma: ',')
         items
-          .map { "#{it.text.then(&and_indent(indent))},#{it.comment}" }
+          .each_with_index
+          .map { |item, i| [item, i == items.size - 1 ? last_comma : ','] }
+          .map { |item, comma| "#{item.text}#{comma}#{item.comment}" }
+          .map(&and_indent(indent))
           .join("\n")
       end
 
@@ -143,13 +146,13 @@ module Jade
 
       # A record body past one field goes multi-line, so a `type alias` over a
       # record breaks the same way as the `struct` beside it.
-      def format_record_declaration(header, body, indent)
+      def format_record_declaration(header, body, indent, source:)
         case body
-        in AST::TypeRecord(fields:, row_var:) if fields.size > 1
+        in AST::TypeRecord(fields:, row_var:) if multiline_record?(fields)
           open_brace = row_var ? "{ #{row_var.name} |" : "{"
           fields_str = fields
-            .map { |k, v| "#{k}: #{format_type(v)}".then(&and_indent(indent + 1)) }
-            .join(",\n")
+            .map { |key, type| format_field_type(key, type, source:) }
+            .then { join_lines(it, indent + 1, last_comma: '') }
 
           and_indent(indent)
             .call("#{header} #{open_brace}")
@@ -158,6 +161,28 @@ module Jade
         else
           "#{header} #{format_type(body)}".then(&and_indent(indent))
         end
+      end
+
+      def format_with_block(header, functions, indent, source:)
+        [
+          header.then(&and_indent(indent)),
+          format_items(functions, source:)
+            .then { join_lines(it, indent + 1, last_comma: '') },
+          "end".then(&and_indent(indent)),
+        ].join("\n")
+      end
+
+      def multiline_record?(fields)
+        fields.size > 1 || fields.each_value.any? { commented?(it) }
+      end
+
+      def format_field_type(key, type, source:)
+        Item[
+          format_leading_comments(type, 0, source) +
+            "#{key}: #{format_type(type)}",
+          format_trailing_comment(type),
+          commented?(type),
+        ]
       end
 
       def format_type(node)

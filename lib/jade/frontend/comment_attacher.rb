@@ -30,6 +30,7 @@ module Jade
         case val
         in AST::Node then collect_nodes(val)
         in Array     then val.flat_map { walk_collect(it) }
+        in Hash      then walk_collect(val.values)
         else              []
         end
       end
@@ -48,7 +49,8 @@ module Jade
         if before && ends_line?(before, comment, source)
           CommentEntry::Trailing.new(node_id: before.id, comment:)
 
-        elsif !starts_block?(comment, source)
+        elsif !starts_block?(comment, source) ||
+            (next_node && ends_block?(comment, next_node, source))
           nil
 
         elsif next_node
@@ -72,6 +74,13 @@ module Jade
           .text
           .byteslice(line_start(comment.range.begin, source)...comment.range.begin)
           .match?(/(\A|[(\[{]|\bthen|\belse)[ \t]*\z/)
+      end
+
+      def ends_block?(comment, next_node, source)
+        source
+          .text
+          .byteslice(comment.range.end...next_node.range.begin)
+          .match?(/\A(\s|#.*$)*([)\]}]|(end|else)\b)/)
       end
 
       def line_start(pos, source)
@@ -121,6 +130,7 @@ module Jade
         case val
         in AST::Node then reattach(val, map)
         in Array     then val.map { walk_reattach(it, map) }
+        in Hash      then val.transform_values { walk_reattach(it, map) }
         else              val
         end
       end
@@ -130,7 +140,10 @@ module Jade
         # than the pattern nested inside it.
         def self.from_nodes(nodes)
           new(
-            by_begin: nodes.sort_by { [it.range.begin, -it.range.size] },
+            by_begin: nodes
+              .each_with_index
+              .sort_by { |n, depth| [n.range.begin, -n.range.size, depth] }
+              .map(&:first),
             by_end: nodes
               .reject { it.is_a?(AST::Body) || it.is_a?(AST::CaseOfBranch) }
               .each_with_index
