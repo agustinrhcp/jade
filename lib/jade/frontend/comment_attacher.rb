@@ -10,9 +10,7 @@ module Jade
 
         collect_nodes(ast)
           .reject { |n| n.range.nil? }
-          # Outermost first, so `x = f(y)` anchors on the Assign rather
-          # than the pattern nested inside it.
-          .sort_by { |n| [n.range.begin, -n.range.size] }
+          .then { Anchors.from_nodes(it) }
           .then { build_map(comments, it, source) }
           .then { reattach(ast, it) }
       end
@@ -36,46 +34,62 @@ module Jade
         end
       end
 
-      def build_map(comments, sorted_nodes, source)
+      def build_map(comments, anchors, source)
         comments
-          .filter_map { classify(it, sorted_nodes, source) }
+          .filter_map { classify(it, anchors, source) }
           .group_by(&:node_id)
           .transform_values { CommentGroup.from_comments(it) }
       end
 
-      def classify(comment, sorted_nodes, source)
-        comment_line = line_of(comment.range.begin, source)
-        prev_node    = last_node_ending_before(comment.range.begin, sorted_nodes)
-        next_node    = first_node_starting_after(comment.range.end, sorted_nodes)
+      def classify(comment, anchors, source)
+        before    = last_node_ending_before(comment.range.begin, anchors)
+        next_node = first_node_starting_after(comment.range.end, anchors)
 
-        if prev_node && line_of(prev_node.range.end - 1, source) == comment_line
-          CommentEntry::Trailing.new(node_id: prev_node.id, comment:)
+        if before && ends_line?(before, comment, source)
+          CommentEntry::Trailing.new(node_id: before.id, comment:)
+
+        elsif !starts_block?(comment, source)
+          nil
 
         elsif next_node
           CommentEntry::Leading.new(node_id: next_node.id, comment:)
 
         else
-          enclosing = smallest_enclosing(comment.range.begin, sorted_nodes)
+          enclosing = smallest_enclosing(comment.range.begin, anchors.by_begin)
           CommentEntry::Dangling.new(node_id: enclosing.id, comment:) if enclosing
         end
       end
 
-      def line_of(pos, source)
-        idx = source.line_starts.bsearch_index { |ls| ls > pos }
-        idx ? idx - 1 : source.line_starts.length - 1
+      def ends_line?(node, comment, source)
+        source
+          .text
+          .byteslice(node.range.end...comment.range.begin)
+          .match?(/\A[ \t,)\]}]*\z/)
       end
 
-      def last_node_ending_before(pos, sorted_nodes)
-        sorted_nodes
-          .select { |n| n.range.end <= pos }
-          .last
+      def starts_block?(comment, source)
+        source
+          .text
+          .byteslice(line_start(comment.range.begin, source)...comment.range.begin)
+          .match?(/(\A|[(\[{]|\bthen|\belse)[ \t]*\z/)
       end
 
-      def first_node_starting_after(pos, sorted_nodes)
-        sorted_nodes
+      def line_start(pos, source)
+        source.line_starts[(source.line_starts.bsearch_index { it > pos } || 0) - 1]
+      end
+
+      def last_node_ending_before(pos, anchors)
+        anchors
+          .by_end
+          .bsearch_index { |n| n.range.end > pos }
+          .then { anchors.by_end[(it || 0) - 1] if it != 0 }
+      end
+
+      def first_node_starting_after(pos, anchors)
+        anchors
+          .by_begin
           .bsearch_index { |n| n.range.begin >= pos }
-          &.then { |from| (from...sorted_nodes.size).find { renders_own_comments?(sorted_nodes[it]) } }
-          &.then { sorted_nodes[it] }
+          &.then { |from| anchors.by_begin[from..].find { renders_own_comments?(it) } }
       end
 
       # ModuleNode walks `body.expressions` directly, so a Body's own
@@ -108,6 +122,21 @@ module Jade
         in AST::Node then reattach(val, map)
         in Array     then val.map { walk_reattach(it, map) }
         else              val
+        end
+      end
+
+      Anchors = Data.define(:by_begin, :by_end) do
+        # Outermost first, so `x = f(y)` anchors on the Assign rather
+        # than the pattern nested inside it.
+        def self.from_nodes(nodes)
+          new(
+            by_begin: nodes.sort_by { [it.range.begin, -it.range.size] },
+            by_end: nodes
+              .reject { it.is_a?(AST::Body) || it.is_a?(AST::CaseOfBranch) }
+              .each_with_index
+              .sort_by { |n, depth| [n.range.end, n.range.size, -depth] }
+              .map(&:first),
+          )
         end
       end
 

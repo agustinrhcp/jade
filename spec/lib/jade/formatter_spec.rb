@@ -1101,6 +1101,128 @@ module Jade
         it { is_expected.to eql "x = 1 # init\nx" }
       end
 
+      context 'comments that end a line' do
+        {
+          'after a call' => <<~JADE,
+            x = g(1) # c
+            h(x) # d
+          JADE
+          'in a call' => <<~JADE,
+            g(
+              h(1), # c
+              2, # d
+            )
+          JADE
+          'in a keyed call' => <<~JADE,
+            P(
+              x: g(1), # c
+              # own line
+              y: 2, # d
+            )
+          JADE
+          'in a list' => <<~JADE,
+            [
+              1, # c
+              2,
+            ]
+          JADE
+          'in a tuple' => <<~JADE,
+            (
+              1,
+              2, # c
+            )
+          JADE
+          'in a record' => <<~JADE,
+            {
+              x: 1, # c
+              y: 2,
+            }
+          JADE
+          'in a record update' => <<~JADE,
+            { p |
+              x: 1, # c
+            }
+          JADE
+          'in a list that ends a call' => <<~JADE,
+            g(x, [
+              1, # c
+            ])
+          JADE
+          'in a pipe' => <<~JADE,
+            x # c
+              |> g(1) # d
+              |> h(2) # e
+          JADE
+          'in a ++ chain' => <<~JADE,
+            x # c
+              ++ g(1) # d
+              ++ h(2) # e
+          JADE
+          'in a lambda' => <<~JADE,
+            (x) -> {
+              g(x) # c
+            }
+          JADE
+          'in an if' => <<~JADE,
+            if x then
+              g(1) # c
+            else
+              g(2) # d
+            end
+          JADE
+          'in a case' => <<~JADE,
+            case x
+            in 1 then g(1) # c
+            in 2 then g(2) # d
+            end
+          JADE
+          'after a pattern' => <<~JADE,
+            case x
+            in Nothing # c
+              g(1)
+            in 2 # d
+              g(2)
+            end
+          JADE
+          'in parentheses' => <<~JADE,
+            g(a, (
+              # c
+              b + 1
+            ))
+          JADE
+          'after an end' => <<~JADE,
+            module M exposing (f)
+
+            def f -> Int
+              1
+            end # c
+
+
+            def g -> Int
+              2
+            end
+          JADE
+        }.each do |(place, code)|
+          context place do
+            let(:text) { code.chomp }
+            it { is_expected.to eql text }
+          end
+        end
+
+        context 'after an opening bracket' do
+          let(:text) { "g(x, [ # c\n  1,\n])" }
+
+          it 'stays with what the bracket opens' do
+            is_expected.to eql "g(x, [\n  # c\n  1,\n])"
+          end
+        end
+
+        context 'before the last item, which has no comma' do
+          let(:text) { "g(\n  1, # c\n  2 # d\n)" }
+          it { is_expected.to eql "g(\n  1, # c\n  2, # d\n)" }
+        end
+      end
+
       context 'a banner separated from the declaration it precedes' do
         let(:text) do
           <<~JADE.strip

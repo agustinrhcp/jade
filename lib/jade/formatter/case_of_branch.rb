@@ -15,6 +15,7 @@ module Jade
       def format(node, indent:, source:, as_else: false)
         # `else` already conveys "wildcard inline body" — no `then` after.
         header     = as_else ? "else" : "in #{format_pattern(node.pattern)}"
+        comment    = format_trailing_comment(node.pattern)
         inline_sep = as_else ? "" : " then"
         body       = unwrap_grouped_case_body(node.body)
         first      = body.expressions.first
@@ -24,7 +25,7 @@ module Jade
 
         multi_line = ->(child) {
           [
-            header.then(&and_indent(indent)),
+            (header + comment).then(&and_indent(indent)),
             format_node(child, indent: indent + 1, source:),
           ].join("\n")
         }
@@ -35,7 +36,7 @@ module Jade
         first_str = format_node(first, source:)
         inline    = "#{header}#{inline_sep} #{first_str}"
 
-        if first_str.include?("\n") || too_long?(inline, indent)
+        if !comment.empty? || first_str.include?("\n") || too_long?(inline, indent)
           multi_line.call(first)
         else
           inline.then(&and_indent(indent))

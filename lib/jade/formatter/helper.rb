@@ -12,6 +12,8 @@ module Jade
     #   - `format_pattern`, `format_type`, `format_exposing` — sibling
     #     walks delegated to their own modules.
     module Helper
+      Item = Data.define(:text, :comment, :commented?)
+
       def format_node(node, indent: 0, source: nil)
         leading  = format_leading_comments(node, indent, source)
         trailing = format_trailing_comment(node)
@@ -58,6 +60,7 @@ module Jade
         in AST::Tuple                        then Tuple
         in AST::List                         then List
         in AST::RecordLiteral                then RecordLiteral
+        in AST::RecordField                  then RecordField
         in AST::RecordUpdate                 then RecordUpdate
         in AST::VariableReference            then VariableReference
         in AST::ConstructorReference         then ConstructorReference
@@ -99,13 +102,36 @@ module Jade
         " #{node.trailing_comments.first.value}"
       end
 
-      # Generic open/sep/close formatter shared by Tuple and List. Inline
-      # when it fits and no trailing-comma hint; multi-line otherwise.
-      def format_delimited(strs, open, close, trailing_comma, indent)
-        inline = "#{open}#{strs.join(', ')}#{close}"
-        if trailing_comma || too_long?(inline, indent)
-          inner = strs.map { "#{it.then(&and_indent(indent + 1))}," }.join("\n")
-          "#{INDENT * indent}#{open}\n#{inner}\n#{INDENT * indent}#{close}"
+      def commented?(node)
+        [node.leading_comments, node.trailing_comments].any?(&:any?)
+      end
+
+      def format_items(nodes, source:)
+        nodes.map do |node|
+          format_node(node.with(trailing_comments: []), source:)
+            .then { Item[it, format_trailing_comment(node), commented?(node)] }
+        end
+      end
+
+      def join_inline(items)
+        items.map(&:text).join(', ')
+      end
+
+      def join_lines(items, indent)
+        items
+          .map { "#{it.text.then(&and_indent(indent))},#{it.comment}" }
+          .join("\n")
+      end
+
+      # Inline when it fits, has no trailing-comma hint and no comment;
+      # one item per line otherwise.
+      def format_delimited(items, open, close, trailing_comma, indent, pad: '')
+        inline = "#{open}#{pad}#{join_inline(items)}#{pad}#{close}"
+
+        if trailing_comma ||
+            items.any?(&:commented?) ||
+            too_long?(inline, indent)
+          "#{open}\n#{join_lines(items, 1)}\n#{close}".then(&and_indent(indent))
         else
           inline.then(&and_indent(indent))
         end
