@@ -129,15 +129,11 @@ module Jade
           end
 
           def decode_helper_name(struct)
-            "decode_#{helper_suffix(struct)}"
+            "decode_#{flat_name(struct)}"
           end
 
           def encode_helper_name(struct)
-            "encode_#{helper_suffix(struct)}"
-          end
-
-          def helper_suffix(struct)
-            "#{struct.module_name.gsub('.', '_')}__#{struct.name}"
+            "encode_#{flat_name(struct)}"
           end
 
           def decode_helper(struct, registry)

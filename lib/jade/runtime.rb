@@ -151,7 +151,14 @@ module Jade
     def record(*keys)
       RECORD_CLASSES[keys] ||= Data
         .define(*keys)
-        .tap { Jade::Records.const_set(:"Record_#{keys.join('_')}", it) }
+        .tap { Jade::Records.const_set(record_name(keys), it) }
+    end
+
+    def record_name(keys)
+      keys
+        .map { it.to_s.gsub('_', '_1').sub('?', '_2') }
+        .join('_')
+        .then { "Record_#{it}" }
     end
 
     def register_impl(interface_name, ruby_class, functions)

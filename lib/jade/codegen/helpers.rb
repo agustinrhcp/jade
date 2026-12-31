@@ -66,9 +66,22 @@ module Jade
         "__p#{index}__"
       end
 
-      def impl_synthetic_name(interface, type_name, fn_name)
-        sanitized_name(fn_name)
-          .then { "__impl_#{interface}_#{type_name}_#{it}__" }
+      def impl_synthetic_name(interface, type, fn_name)
+        [
+          single_underscored(interface.name),
+          flat_name(type),
+          sanitized_name(fn_name),
+        ]
+          .join('__')
+          .then { "__impl_#{it}__" }
+      end
+
+      def flat_name(type)
+        "#{type.module_name.gsub('.', '_')}__#{single_underscored(type.name)}"
+      end
+
+      def single_underscored(name)
+        name.gsub('_', '_1')
       end
 
       # `contains?` is a fine Jade name and not a fine Ruby one anywhere but

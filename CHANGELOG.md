@@ -58,6 +58,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A struct whose only field is a record is built right.** With
+  `struct Box = { size: { width: Int } }`, `Box({ width: 1 })` put `1` in `size`
+  instead of the record, and with two fields in the record it raised
+  `ArgumentError`.
+- **A record read from JSON or passed from Ruby equals the same record written in
+  Jade.** `==` was `False` unless the type listed its fields in alphabetical
+  order. When several fields of a record are wrong, their errors now come in that
+  order too.
+- **A module can use both `{ a_b: Int, c: Int }` and `{ a: Int, b_c: Int }`.** The
+  second got the first one's class, and reading `a` raised `NoMethodError`.
+- **A record can have a field ending in `?`.** The generated Ruby did not parse.
 - **A port can take or return a struct that contains itself.** With the struct
   written above the `uses` block, compiling ended in `SystemStackError`, even
   when the struct had an encoder or decoder of its own.
@@ -74,6 +85,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was given `nil` whatever the function returned.
 - **Ruby can load a module that takes or returns a `List(List(User))`.** The
   generated Ruby did not parse.
+- **A module can implement an interface for two structs with the same name.**
+  With `implements Sized(Staff.User)` and `implements Sized(Guests.User)` in one
+  module, the second was used for both.
 - **Structs with the same name are kept apart at the Ruby boundary.** A module
   that took both `Staff.User` and `Guests.User` from Ruby read the first as the
   second. `UserID` and `UserId` clashed the same way, and so did a struct `User`

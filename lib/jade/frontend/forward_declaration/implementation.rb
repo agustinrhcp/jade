@@ -28,17 +28,17 @@ module Jade
               figure_out_type(entry, applied_type).map { [interface_sym, it] }
             end
             .map do |interface_sym, applied_type_sym|
-              type_name =
-                case applied_type.constructor
-                in AST::TypeName(type:) then type
-                in AST::QualifiedTypeName(path:) then path.last
-                end
               extends_refs = extends.map { entry.lookup_type(it).to_ref }
 
               entry_with_fns, fn_map = functions
                 .reduce([entry, {}]) do |(acc_entry, acc_map), impl_fn|
                   ImplementationFunction
-                    .declare(impl_fn, acc_entry, interface, type_name)
+                    .declare(
+                      impl_fn,
+                      acc_entry,
+                      interface_sym,
+                      applied_type_sym.constructor,
+                    )
                     .then { |e, ref| [e, acc_map.merge(impl_fn.name => ref)] }
                 end
 
