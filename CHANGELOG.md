@@ -64,10 +64,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- **`jade fmt` keeps comments almost anywhere you write them**: in declarations, at
-  the end of a line, last in a block, above a `case` branch or a `|>` step, on
-  imports and in `exposing` lists. An `exposing` list with comments keeps its
-  order.
+- **`jade fmt` keeps comments almost anywhere you write them**: in
+  declarations, at the end of a line, last in a block, above a `case` branch or
+  a `|>` step, on imports and in `exposing` lists. An `exposing` list with
+  comments keeps its order.
 - **`jade fmt` keeps the blank lines between statements** in a file with
   accents or dashes, and puts no spaces on them inside a `|>` step.
 - **`jade fmt` no longer loses comments or breaks code.** Where it would, it
