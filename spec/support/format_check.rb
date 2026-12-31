@@ -1,10 +1,6 @@
 require 'diff/lcs'
 require 'diff/lcs/hunk'
-require 'jade/lexer'
-require 'jade/parsing'
-require 'jade/ast'
 require 'jade/formatter'
-require 'jade/frontend/comment_attacher'
 
 module Jade
   module FormatCheck
@@ -14,15 +10,11 @@ module Jade
 
     def run(text)
       source = Source.new(uri: '<format-check>', text:)
-      Lexer.tokenize(source)
-        .then { Parsing.parse(it, source:) }
-        .map { |(ast, comments)| Formatter.format(ast, comments:, source:) }
-        .then do
-          case it
-          in Ok(result) then result + (text.end_with?("\n") ? "\n" : '')
-          in Err(_) then nil
-          end
-        end
+
+      case Formatter.format_source(source)
+      in Ok(result) then text.end_with?("\n") ? result : result.chomp
+      in Err(_) then nil
+      end
     rescue NoMatchingPatternError, NoMethodError
       nil
     end

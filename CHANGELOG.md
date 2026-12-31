@@ -64,6 +64,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`jade fmt` no longer loses comments or breaks code.** Where it would, it
+  leaves the file alone, says why and exits 2. Formatting from the editor does
+  nothing there.
 - **A struct whose only field is a record is built right.** With
   `struct Box = { size: { width: Int } }`, `Box({ width: 1 })` put `1` in `size`
   instead of the record, and with two fields in the record it raised

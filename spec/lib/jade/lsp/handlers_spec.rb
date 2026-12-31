@@ -1269,6 +1269,11 @@ module Jade
           expect(outbound.first[:result]).to eq []
         end
 
+        it 'returns nil when a comment would be lost' do
+          _, outbound = open_and_format("module Leaf exposing (n)\n\ndef n -> Int\n  g(42) # why\nend\n")
+          expect(outbound.first[:result]).to be_nil
+        end
+
         it 'returns nil when the buffer fails to parse' do
           _, outbound = open_and_format("module Leaf exposing (n)\n\ndef n -> Int\n  if then else end\nend\n")
           expect(outbound.first[:result]).to be_nil

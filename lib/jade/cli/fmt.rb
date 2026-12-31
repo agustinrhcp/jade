@@ -1,9 +1,5 @@
 require 'jade/source'
-require 'jade/lexer'
-require 'jade/ast'
-require 'jade/parsing'
 require 'jade/formatter'
-require 'jade/frontend/comment_attacher'
 
 module Jade
   module CLI
@@ -35,10 +31,18 @@ module Jade
         source_text = read_source(file)
         source = Source.new(uri: file || 'stdin', text: source_text)
 
-        case Parsing.parse(Lexer.tokenize(source), source:)
-        in Ok([ast, comments])
-          emit(Formatter.format(ast, comments:, source:) + "\n",
-               source_text, file, mode)
+        case Formatter.format_source(source)
+        in Ok(formatted)
+          emit(formatted, source_text, file, mode)
+
+        in Err(Formatter::LostCommentError => error)
+          line = source.line_starts.rindex { it <= error.span.begin } + 1
+          warn "#{source.uri}:#{line}: #{error.message}"
+          exit 2
+
+        in Err(Formatter::BrokenOutputError => error)
+          warn "#{source.uri}: #{error.message}"
+          exit 2
 
         in Err(error)
           warn "Parse error: #{error.message}"
@@ -83,8 +87,8 @@ module Jade
 
           Options:
             -i, --in-place   Rewrite the file in place.
-            -c, --check      Exit 0 if formatted, 1 if drift, 2 on parse error.
-                             Does not write.
+            -c, --check      Exit 0 if formatted, 1 if drift, 2 if it cannot be
+                             formatted. Does not write.
             -h, --help       Show this message.
 
           Reads from stdin when no file is given.
